@@ -95,9 +95,12 @@
     box-shadow:0 0 20px rgba(142,197,255,.04) inset}
   .oring.fresh{animation:ringIn .8s ease-out}
   @keyframes ringIn{from{opacity:0;filter:blur(4px)}to{opacity:1;filter:none}}
-  .obody{position:absolute;left:0;top:0;line-height:1;will-change:transform;
-    filter:drop-shadow(0 0 6px rgba(142,197,255,.75))}
-  .obody.up{filter:drop-shadow(0 0 7px rgba(255,210,122,.9))}
+  .obody{position:absolute;left:0;top:0;width:6px;height:6px;border-radius:38% 62% 55% 45%/48% 42% 58% 52%;
+    will-change:transform;
+    background:radial-gradient(circle at 32% 28%, #dfe9f7, var(--glow) 45%, #3f6690 85%);
+    box-shadow:0 0 5px rgba(142,197,255,.65)}
+  .obody.up{background:radial-gradient(circle at 32% 28%, #fff3d6, var(--gold) 45%, #a06a1f 85%);
+    box-shadow:0 0 6px rgba(255,210,122,.75)}
   .orb{z-index:1}
 
   .float{position:absolute;pointer-events:none;color:var(--gold);font-weight:600;font-size:18px;
@@ -681,10 +684,13 @@
   }
 
   // ---------- orbit system ----------
-  // Every purchased upgrade becomes a small golden body on the innermost ring.
-  // Every unlocked source gets its own ring; each one you own adds a body (capped visually).
-  const BODY_CAP=12;
+  // Every purchased upgrade becomes a small golden rock on the innermost ring.
+  // Every unlocked source gets its own ring; each one you own adds a rock (capped visually),
+  // like debris caught in a Saturn-style ring.
+  const BODY_CAP=18;
   let orbitBodies=[], orbitSig="", knownRings=0;
+  // deterministic pseudo-random so a given rock's size/shape/tilt stays stable across renders
+  function seeded(n){ const x=Math.sin(n*127.1)*43758.5453; return x-Math.floor(x); }
   function updateOrbits(){
     const orbits=$("orbits");
     const ups=UPS.filter(u=>S.ups[u.id]);
@@ -698,7 +704,7 @@
     const maxR=Math.min(innerWidth/2-14, 320);
     const step=Math.max(7, Math.min(24, (maxR-94)/ringCount));
     let k=0;
-    function addRing(items, size, cls){
+    function addRing(count, cls, seedBase){
       const r=94+step*k;
       const ring=document.createElement("div");
       ring.className="oring"+(k>=knownRings?" fresh":"");
@@ -706,19 +712,24 @@
       ring.style.marginLeft=ring.style.marginTop=(-r)+"px";
       orbits.appendChild(ring);
       const dir=(k%2?1:-1), speed=dir*(Math.PI*2)/(34+k*11);
-      items.forEach((emo,idx)=>{
+      for(let idx=0;idx<count;idx++){
+        const rnd=seeded(seedBase*97+idx*13.37);
+        const rnd2=seeded(seedBase*61+idx*5.21+1);
+        const sz=(cls==="up"?4:5)+rnd*4;
         const b=document.createElement("span");
         b.className="obody"+(cls?" "+cls:"");
-        b.style.fontSize=size+"px";
-        b.textContent=emo;
+        b.style.width=sz+"px"; b.style.height=(sz*(0.7+rnd2*0.5))+"px";
+        b.style.borderRadius=`${30+rnd*40}% ${70-rnd*40}% ${50+rnd2*30}% ${50-rnd2*30}%/${40+rnd2*30}% ${45+rnd*20}% ${60-rnd2*30}% ${55-rnd*20}%`;
         orbits.appendChild(b);
-        orbitBodies.push({el:b, r, a:idx/items.length*Math.PI*2 + k*0.9, speed});
-      });
+        const a0=count>1 ? idx/count*Math.PI*2 : rnd*Math.PI*2;
+        const jitter=(rnd-0.5)*(Math.PI*2/Math.max(count,1))*0.6;
+        orbitBodies.push({el:b, r:r+(rnd2-0.5)*(step*0.55), a:a0+jitter+k*0.9, speed, spin:(rnd-0.5)*260});
+      }
       k++;
     }
-    addRing(ups.map(u=>u.ico), 11, "up");
-    unlockedGens.forEach(g=>{
-      addRing(Array(Math.min(S.gens[g.id],BODY_CAP)).fill(g.ico), 13);
+    addRing(ups.length, "up", 1);
+    unlockedGens.forEach((g,gi)=>{
+      addRing(Math.min(S.gens[g.id],BODY_CAP), "", 100+gi*17);
     });
     knownRings=Math.max(knownRings,k);
     // make room for the outermost ring
@@ -730,8 +741,9 @@
   function positionOrbits(t){
     for(const b of orbitBodies){
       const a=b.a + t/1000*b.speed;
+      const rot=(b.spin*t/1000)%360;
       b.el.style.transform=
-        `translate(-50%,-50%) translate(${(Math.cos(a)*b.r).toFixed(1)}px,${(Math.sin(a)*b.r).toFixed(1)}px)`;
+        `translate(-50%,-50%) translate(${(Math.cos(a)*b.r).toFixed(1)}px,${(Math.sin(a)*b.r).toFixed(1)}px) rotate(${rot.toFixed(1)}deg)`;
     }
   }
   addEventListener("resize",()=>{orbitSig="";});
