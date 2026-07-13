@@ -98,3 +98,386 @@
   .card .cost .price.ok{color:var(--good)}
   .card .cost .price.no{color:var(--bad)}
   .card .cost .prod{color:var(--muted);font-size:11.5px;margin-top:2px}
+
+  .prestige-box{text-align:center;background:var(--panel);border:1px solid var(--panel-brd);
+    border-radius:18px;padding:24px;max-width:560px;margin:0 auto}
+  .prestige-box p{color:var(--muted);line-height:1.6;font-size:14px}
+  .prism{color:var(--gold);font-weight:600}
+  .btn{background:linear-gradient(90deg,var(--gold),#ffb85c);color:#2a1c05;border:none;
+    padding:13px 30px;border-radius:999px;font-size:14px;font-weight:700;letter-spacing:.1em;
+    text-transform:uppercase;cursor:pointer;transition:.2s;margin-top:12px}
+  .btn:hover{transform:translateY(-1px);box-shadow:0 8px 24px rgba(255,184,92,.3)}
+  .btn:disabled{opacity:.4;cursor:not-allowed;transform:none;box-shadow:none}
+  .btn.ghost{background:var(--panel);border:1px solid var(--panel-brd);color:var(--muted);font-weight:600}
+
+  .footer{margin-top:34px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+  .footer button{background:none;border:1px solid var(--panel-brd);color:var(--muted);
+    padding:8px 16px;border-radius:8px;cursor:pointer;font-size:12px;letter-spacing:.08em;transition:.2s}
+  .footer button:hover{color:var(--ink);border-color:var(--accent)}
+  .stat-line{color:var(--muted);font-size:12px;text-align:center;margin-top:14px;letter-spacing:.04em}
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(20px);
+    background:var(--bg2);border:1px solid var(--panel-brd);padding:12px 22px;border-radius:10px;
+    opacity:0;transition:.3s;z-index:20;font-size:13px}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  .section-title{text-align:center;color:var(--muted);font-size:12px;letter-spacing:.24em;
+    text-transform:uppercase;margin:6px 0 14px}
+</style>
+</head>
+<body>
+<canvas id="stars"></canvas>
+<div class="wrap">
+  <header>
+    <h1>Lumen</h1>
+    <div class="tagline">gather the light of a quiet cosmos</div>
+  </header>
+
+  <div class="lumen-count">
+    <div class="amt"><b id="lumen">0</b> lumen</div>
+    <div class="rate"><span id="rate">0</span> / sec &nbsp;·&nbsp; <span id="perclick">1</span> per tap</div>
+  </div>
+
+  <div class="orb-wrap">
+    <button class="orb" id="orb" aria-label="Gather light"></button>
+  </div>
+
+  <div class="tabs">
+    <div class="tab active" data-tab="gen">Generators</div>
+    <div class="tab" data-tab="up">Upgrades</div>
+    <div class="tab" data-tab="asc">Ascend</div>
+  </div>
+
+  <div class="panel active" id="panel-gen">
+    <div class="section-title">radiant sources</div>
+    <div class="grid" id="gen-list"></div>
+  </div>
+
+  <div class="panel" id="panel-up">
+    <div class="section-title">refinements</div>
+    <div class="grid" id="up-list"></div>
+  </div>
+
+  <div class="panel" id="panel-asc">
+    <div class="section-title">the long night</div>
+    <div class="prestige-box">
+      <p>Let this cosmos fade and scatter its light into <span class="prism">Prisms</span>.
+      Each Prism permanently bends <b>+10%</b> more light through everything you build.</p>
+      <p style="margin-top:14px">Ascending now yields <span class="prism" id="asc-gain">0</span> Prisms.<br>
+      <span style="font-size:12.5px">You hold <span class="prism" id="asc-have">0</span> Prisms · <b id="asc-mult">×1.00</b> to all production</span></p>
+      <button class="btn" id="asc-btn" disabled>Ascend</button>
+      <p style="font-size:11.5px;margin-top:16px">Requires <b>1e6</b> total lumen gathered this cosmos to ascend.</p>
+    </div>
+  </div>
+
+  <div class="stat-line" id="stat-line"></div>
+
+  <div class="footer">
+    <button id="save-btn">Save</button>
+    <button id="export-btn">Export</button>
+    <button id="import-btn">Import</button>
+    <button id="reset-btn">Hard reset</button>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+(function(){
+  // ---------- number formatting ----------
+  const SUF = ["","K","M","B","T","Qa","Qi","Sx","Sp","Oc","No","Dc"];
+  function fmt(n){
+    if(n===Infinity) return "∞";
+    if(n<1000) return (Math.floor(n*100)/100).toString().replace(/\.00$/,"").replace(/(\.\d)0$/,"$1");
+    let t=0;
+    while(n>=1000 && t<SUF.length-1){n/=1000;t++;}
+    if(n>=1000) return n.toExponential(2).replace("e+","e");
+    return (Math.floor(n*100)/100).toFixed(2).replace(/\.?0+$/,"")+SUF[t];
+  }
+
+  // ---------- game definition ----------
+  const GENS = [
+    {id:"candle",  name:"Candle",   ico:"🕯️", base:15,        rate:0.1,   desc:"A flicker against the dark."},
+    {id:"lantern", name:"Lantern",  ico:"🏮", base:120,       rate:1,     desc:"Steady, warm, patient."},
+    {id:"beacon",  name:"Beacon",   ico:"🗼", base:1400,      rate:8,     desc:"Calls light from afar."},
+    {id:"star",    name:"Star",     ico:"⭐", base:20000,     rate:47,    desc:"A furnace of quiet fire."},
+    {id:"nebula",  name:"Nebula",   ico:"🌌", base:330000,    rate:260,   desc:"Clouds that cradle newborn suns."},
+    {id:"pulsar",  name:"Pulsar",   ico:"💫", base:5.1e6,     rate:1400,  desc:"A heartbeat of pure radiance."},
+    {id:"galaxy",  name:"Galaxy",   ico:"🌠", base:8.7e7,     rate:7800,  desc:"Ten billion suns, singing."},
+    {id:"quasar",  name:"Quasar",   ico:"✨", base:1.6e9,     rate:44000, desc:"The brightest thing that is."},
+  ];
+  const GROWTH = 1.15;
+
+  const UPS = [
+    {id:"u_tap1", name:"Kindled Touch",  ico:"👆", cost:100,   desc:"Each tap gathers ×2 light.",         eff:s=>s.tapMult*=2, req:s=>true},
+    {id:"u_candle",name:"Beeswax",       ico:"🕯️", cost:1200,  desc:"Candles shine ×2.",                  eff:s=>s.genMult.candle*=2, req:s=>s.gens.candle>=5},
+    {id:"u_tap2", name:"Sunlit Palms",   ico:"🖐️", cost:6000,  desc:"Each tap also gains +1% of /sec.",   eff:s=>s.tapPct+=0.01, req:s=>true},
+    {id:"u_lantern",name:"Oil of Dawn",  ico:"🏮", cost:15000, desc:"Lanterns shine ×2.",                 eff:s=>s.genMult.lantern*=2, req:s=>s.gens.lantern>=5},
+    {id:"u_all1", name:"Clear Skies",    ico:"🌤️", cost:90000, desc:"All sources ×1.5.",                  eff:s=>{for(const k in s.genMult)s.genMult[k]*=1.5}, req:s=>true},
+    {id:"u_beacon",name:"Lighthouse Lens",ico:"🔭",cost:250000,desc:"Beacons shine ×3.",                  eff:s=>s.genMult.beacon*=3, req:s=>s.gens.beacon>=5},
+    {id:"u_tap3", name:"Radiant Reach",  ico:"🌟", cost:1.2e6, desc:"Each tap also gains +4% of /sec.",   eff:s=>s.tapPct+=0.04, req:s=>true},
+    {id:"u_star", name:"Fusion Core",    ico:"⭐", cost:5e6,   desc:"Stars shine ×3.",                    eff:s=>s.genMult.star*=3, req:s=>s.gens.star>=5},
+    {id:"u_all2", name:"Cosmic Harmony", ico:"🎼", cost:5e7,   desc:"All sources ×2.",                    eff:s=>{for(const k in s.genMult)s.genMult[k]*=2}, req:s=>true},
+    {id:"u_neb",  name:"Stellar Nursery",ico:"🌌", cost:2e8,   desc:"Nebulae shine ×3.",                  eff:s=>s.genMult.nebula*=3, req:s=>s.gens.nebula>=5},
+    {id:"u_all3", name:"Grand Unified",  ico:"♾️", cost:2e10,  desc:"All sources ×3.",                    eff:s=>{for(const k in s.genMult)s.genMult[k]*=3}, req:s=>true},
+  ];
+
+  // ---------- state ----------
+  function fresh(){
+    const gens={}, genMult={};
+    GENS.forEach(g=>{gens[g.id]=0;genMult[g.id]=1;});
+    return {
+      lumen:0, totalThis:0, totalEver:0, prisms:0,
+      gens, genMult, ups:{}, tapMult:1, tapPct:0,
+      lastSave:Date.now(), started:Date.now(), clicks:0, ascensions:0
+    };
+  }
+  let S = fresh();
+
+  // ---------- derived ----------
+  function prismMult(){ return 1 + S.prisms*0.10; }
+  function genProd(g){ return S.gens[g.id]*g.rate*S.genMult[g.id]*prismMult(); }
+  function perSec(){ let t=0; GENS.forEach(g=>t+=genProd(g)); return t; }
+  function perClick(){ return (1*S.tapMult)*prismMult() + perSec()*S.tapPct; }
+  function genCost(g){ return Math.ceil(g.base*Math.pow(GROWTH,S.gens[g.id])); }
+  function ascGain(){ return Math.floor(Math.pow(S.totalThis/1e6, 0.5)); }
+  function unlocked(g,i){ return i===0 || S.totalEver >= GENS[i-1].base*0.5; }
+
+  // ---------- rendering ----------
+  const $=id=>document.getElementById(id);
+  let genCards={}, upCards={};
+
+  function buildGenList(){
+    const el=$("gen-list"); el.innerHTML="";
+    GENS.forEach((g,i)=>{
+      const c=document.createElement("div");
+      c.className="card buyable";
+      c.innerHTML=`<div class="ico">${g.ico}</div>
+        <div class="body">
+          <div class="name">${g.name} <span class="owned" data-owned></span></div>
+          <div class="desc">${g.desc}</div>
+        </div>
+        <div class="cost">
+          <div class="price" data-price></div>
+          <div class="prod" data-prod></div>
+        </div>`;
+      c.onclick=()=>buyGen(g,i);
+      el.appendChild(c);
+      genCards[g.id]={el:c, owned:c.querySelector("[data-owned]"),
+        price:c.querySelector("[data-price]"), prod:c.querySelector("[data-prod]")};
+    });
+  }
+  function buildUpList(){
+    const el=$("up-list"); el.innerHTML="";
+    UPS.forEach(u=>{
+      const c=document.createElement("div");
+      c.className="card buyable";
+      c.innerHTML=`<div class="ico">${u.ico}</div>
+        <div class="body">
+          <div class="name">${u.name}</div>
+          <div class="desc">${u.desc}</div>
+        </div>
+        <div class="cost"><div class="price" data-price></div></div>`;
+      c.onclick=()=>buyUp(u);
+      el.appendChild(c);
+      upCards[u.id]={el:c, price:c.querySelector("[data-price]")};
+    });
+  }
+
+  function render(){
+    $("lumen").textContent=fmt(S.lumen);
+    $("rate").textContent=fmt(perSec());
+    $("perclick").textContent=fmt(perClick());
+
+    GENS.forEach((g,i)=>{
+      const ui=genCards[g.id]; const cost=genCost(g); const un=unlocked(g,i);
+      ui.el.classList.toggle("locked",!un);
+      if(!un){ ui.owned.textContent=""; ui.price.textContent="???"; ui.price.className="price";
+        ui.prod.textContent="locked"; return; }
+      ui.owned.textContent=S.gens[g.id]>0?("×"+S.gens[g.id]):"";
+      ui.price.textContent=fmt(cost);
+      ui.price.className="price "+(S.lumen>=cost?"ok":"no");
+      ui.prod.textContent=fmt(g.rate*S.genMult[g.id]*prismMult())+" /s each";
+    });
+
+    UPS.forEach(u=>{
+      const ui=upCards[u.id];
+      if(S.ups[u.id]){ ui.el.style.display="none"; return; }
+      const show=u.req(S) && S.totalEver>=u.cost*0.15;
+      ui.el.style.display = show ? "" : "none";
+      ui.price.textContent=fmt(u.cost);
+      ui.price.className="price "+(S.lumen>=u.cost?"ok":"no");
+    });
+
+    // ascend panel
+    const gain=ascGain();
+    $("asc-gain").textContent=fmt(gain);
+    $("asc-have").textContent=fmt(S.prisms);
+    $("asc-mult").textContent="×"+prismMult().toFixed(2);
+    const canAsc = S.totalThis>=1e6 && gain>0;
+    $("asc-btn").disabled=!canAsc;
+
+    const mins=Math.floor((Date.now()-S.started)/60000);
+    $("stat-line").textContent=
+      `Gathered ${fmt(S.totalEver)} lumen all time · ${S.clicks} taps · ${S.ascensions} ascensions · ${mins} min in this cosmos`;
+  }
+
+  // ---------- actions ----------
+  function buyGen(g,i){
+    if(!unlocked(g,i)) return;
+    const cost=genCost(g);
+    if(S.lumen<cost) return;
+    S.lumen-=cost; S.gens[g.id]++;
+    render();
+  }
+  function buyUp(u){
+    if(S.ups[u.id]||!u.req(S)||S.lumen<u.cost) return;
+    S.lumen-=u.cost; S.ups[u.id]=1; u.eff(S);
+    toast(u.name+" acquired");
+    render();
+  }
+  function tap(x,y){
+    const gain=perClick();
+    S.lumen+=gain; S.totalThis+=gain; S.totalEver+=gain; S.clicks++;
+    floatText("+"+fmt(gain), x, y);
+    render();
+  }
+  function ascend(){
+    const gain=ascGain();
+    if(S.totalThis<1e6 || gain<=0) return;
+    if(!confirm(`Ascend and scatter this cosmos into ${fmt(gain)} Prisms?\nGenerators, upgrades and lumen reset — Prisms are forever.`)) return;
+    const keepPrisms=S.prisms+gain, keepEver=S.totalEver, asc=S.ascensions+1;
+    S=fresh();
+    S.prisms=keepPrisms; S.totalEver=keepEver; S.ascensions=asc;
+    UPS.forEach(u=>{}); // effects reset with fresh state
+    toast("A new cosmos kindles. +"+fmt(gain)+" Prisms");
+    render();
+  }
+
+  // ---------- float text ----------
+  function floatText(txt,x,y){
+    const f=document.createElement("div");
+    f.className="float"; f.textContent=txt;
+    f.style.left=(x-14)+"px"; f.style.top=(y-14)+"px";
+    document.body.appendChild(f);
+    setTimeout(()=>f.remove(),1000);
+  }
+
+  // ---------- toast ----------
+  let toastT;
+  function toast(msg){
+    const t=$("toast"); t.textContent=msg; t.classList.add("show");
+    clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove("show"),2200);
+  }
+
+  // ---------- save / load ----------
+  const KEY="lumen_save_v1";
+  function save(silent){
+    S.lastSave=Date.now();
+    try{ localStorage.setItem(KEY, btoa(unescape(encodeURIComponent(JSON.stringify(S))))); }
+    catch(e){ if(!silent) toast("Save failed"); return; }
+    if(!silent) toast("Saved");
+  }
+  function load(){
+    const raw=localStorage.getItem(KEY);
+    if(!raw) return false;
+    try{
+      const data=JSON.parse(decodeURIComponent(escape(atob(raw))));
+      S=Object.assign(fresh(), data);
+      // re-apply purchased upgrade effects onto multipliers already stored? We stored genMult/tapMult in save, so no re-apply needed.
+      return true;
+    }catch(e){ return false; }
+  }
+  function offlineProgress(){
+    if(!S.lastSave) return;
+    const dt=Math.min((Date.now()-S.lastSave)/1000, 60*60*24); // cap 24h
+    if(dt<5) return;
+    const gain=perSec()*dt*0.5; // offline at 50% efficiency
+    if(gain<=0) return;
+    S.lumen+=gain; S.totalThis+=gain; S.totalEver+=gain;
+    const h=Math.floor(dt/3600), m=Math.floor((dt%3600)/60);
+    setTimeout(()=>toast(`Welcome back — the cosmos gathered ${fmt(gain)} lumen over ${h?h+"h ":""}${m}m`),400);
+  }
+
+  // ---------- starfield ----------
+  function starfield(){
+    const cv=$("stars"), ctx=cv.getContext("2d");
+    let stars=[];
+    function resize(){
+      cv.width=innerWidth; cv.height=innerHeight;
+      stars=[];
+      const n=Math.min(160, Math.floor(innerWidth*innerHeight/9000));
+      for(let i=0;i<n;i++)stars.push({x:Math.random()*cv.width,y:Math.random()*cv.height,
+        r:Math.random()*1.3+.2,tw:Math.random()*Math.PI*2,sp:Math.random()*.02+.005});
+    }
+    function draw(){
+      ctx.clearRect(0,0,cv.width,cv.height);
+      for(const s of stars){
+        s.tw+=s.sp;
+        const a=.35+Math.sin(s.tw)*.35;
+        ctx.beginPath(); ctx.arc(s.x,s.y,s.r,0,7);
+        ctx.fillStyle="rgba(200,220,255,"+a+")"; ctx.fill();
+      }
+      requestAnimationFrame(draw);
+    }
+    addEventListener("resize",resize); resize(); draw();
+  }
+
+  // ---------- tabs ----------
+  document.querySelectorAll(".tab").forEach(t=>{
+    t.onclick=()=>{
+      document.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));
+      document.querySelectorAll(".panel").forEach(x=>x.classList.remove("active"));
+      t.classList.add("active");
+      $("panel-"+t.dataset.tab).classList.add("active");
+    };
+  });
+
+  // ---------- wire up ----------
+  $("orb").addEventListener("click",e=>{
+    const r=e.currentTarget.getBoundingClientRect();
+    tap(e.clientX!==undefined?e.clientX:r.left+r.width/2,
+        e.clientY!==undefined?e.clientY:r.top+r.height/2);
+  });
+  $("asc-btn").onclick=ascend;
+  $("save-btn").onclick=()=>save(false);
+  $("reset-btn").onclick=()=>{
+    if(confirm("Erase EVERYTHING, including Prisms, and start over?")){
+      localStorage.removeItem(KEY); S=fresh(); toast("Reset complete"); render();
+    }
+  };
+  $("export-btn").onclick=()=>{
+    save(true);
+    const code=localStorage.getItem(KEY)||"";
+    prompt("Copy your save code:",code);
+  };
+  $("import-btn").onclick=()=>{
+    const code=prompt("Paste a save code:");
+    if(!code) return;
+    try{
+      const data=JSON.parse(decodeURIComponent(escape(atob(code.trim()))));
+      S=Object.assign(fresh(),data); save(true); toast("Save imported"); render();
+    }catch(e){ toast("Invalid save code"); }
+  };
+  addEventListener("keydown",e=>{ if(e.code==="Space"){e.preventDefault();
+    const r=$("orb").getBoundingClientRect(); tap(r.left+r.width/2,r.top+r.height/2);} });
+  addEventListener("beforeunload",()=>save(true));
+
+  // ---------- boot ----------
+  buildGenList(); buildUpList(); starfield();
+  if(load()) offlineProgress();
+  render();
+
+  // main loop
+  let last=performance.now();
+  function loop(now){
+    const dt=(now-last)/1000; last=now;
+    const g=perSec()*dt;
+    if(g>0){ S.lumen+=g; S.totalThis+=g; S.totalEver+=g; }
+    render();
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+  setInterval(()=>save(true), 15000); // autosave
+})();
+</script>
+</body>
+</html>
