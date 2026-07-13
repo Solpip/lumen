@@ -89,12 +89,16 @@
     background:radial-gradient(circle at 35% 30%, #fff, var(--gold) 40%, #c98a2a 75%, #5c3f1f 100%)}
   .orb::after{content:"tap";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
     color:rgba(20,34,54,.6);font-size:13px;letter-spacing:.3em;text-transform:uppercase;font-weight:600}
-  /* orbit ring */
-  .ring{position:absolute;top:50%;left:50%;width:210px;height:210px;margin:-105px 0 0 -105px;border-radius:50%;
-    border:1px dashed rgba(142,197,255,.18);pointer-events:none;animation:spin 40s linear infinite}
-  .ring .sat{position:absolute;top:-4px;left:50%;width:8px;height:8px;margin-left:-4px;border-radius:50%;
-    background:var(--glow);box-shadow:0 0 10px var(--glow)}
-  @keyframes spin{to{transform:rotate(360deg)}}
+  /* orbit system: one ring per unlocked source + an inner ring of upgrades */
+  #orbits{position:absolute;left:50%;top:50%;width:0;height:0;pointer-events:none;z-index:0}
+  .oring{position:absolute;left:0;top:0;border-radius:50%;border:1px dashed rgba(142,197,255,.15);
+    box-shadow:0 0 20px rgba(142,197,255,.04) inset}
+  .oring.fresh{animation:ringIn .8s ease-out}
+  @keyframes ringIn{from{opacity:0;filter:blur(4px)}to{opacity:1;filter:none}}
+  .obody{position:absolute;left:0;top:0;line-height:1;will-change:transform;
+    filter:drop-shadow(0 0 6px rgba(142,197,255,.75))}
+  .obody.up{filter:drop-shadow(0 0 7px rgba(255,210,122,.9))}
+  .orb{z-index:1}
 
   .float{position:absolute;pointer-events:none;color:var(--gold);font-weight:600;font-size:18px;
     text-shadow:0 0 12px rgba(255,210,122,.6);animation:floatUp 1s ease-out forwards;z-index:5}
@@ -218,8 +222,8 @@
     <div class="buffs" id="buffs"></div>
   </div>
 
-  <div class="orb-wrap">
-    <div class="ring"><div class="sat"></div></div>
+  <div class="orb-wrap" id="orb-wrap">
+    <div id="orbits"></div>
     <button class="orb" id="orb" aria-label="Gather light"></button>
   </div>
 
@@ -544,6 +548,8 @@
     const canAsc = S.totalThis>=1e6 && gain>0;
     $("asc-btn").disabled=!canAsc;
 
+    updateOrbits();
+
     const mins=Math.floor((Date.now()-S.started)/60000);
     $("stat-line").textContent=
       `Gathered ${fmt(S.totalEver)} lumen all time · ${S.clicks} taps · ${S.comets} comets caught · `+
@@ -674,6 +680,62 @@
     scheduleComet();
   }
 
+  // ---------- orbit system ----------
+  // Every purchased upgrade becomes a small golden body on the innermost ring.
+  // Every unlocked source gets its own ring; each one you own adds a body (capped visually).
+  const BODY_CAP=12;
+  let orbitBodies=[], orbitSig="", knownRings=0;
+  function updateOrbits(){
+    const orbits=$("orbits");
+    const ups=UPS.filter(u=>S.ups[u.id]);
+    const unlockedGens=GENS.filter((g,i)=>unlocked(g,i));
+    const sig=innerWidth+"|"+ups.length+"|"+
+      unlockedGens.map(g=>g.id+":"+Math.min(S.gens[g.id],BODY_CAP)).join(",");
+    if(sig===orbitSig) return;
+    orbitSig=sig;
+    orbits.innerHTML=""; orbitBodies=[];
+    const ringCount=1+unlockedGens.length;
+    const maxR=Math.min(innerWidth/2-14, 320);
+    const step=Math.max(7, Math.min(24, (maxR-94)/ringCount));
+    let k=0;
+    function addRing(items, size, cls){
+      const r=94+step*k;
+      const ring=document.createElement("div");
+      ring.className="oring"+(k>=knownRings?" fresh":"");
+      ring.style.width=ring.style.height=(r*2)+"px";
+      ring.style.marginLeft=ring.style.marginTop=(-r)+"px";
+      orbits.appendChild(ring);
+      const dir=(k%2?1:-1), speed=dir*(Math.PI*2)/(34+k*11);
+      items.forEach((emo,idx)=>{
+        const b=document.createElement("span");
+        b.className="obody"+(cls?" "+cls:"");
+        b.style.fontSize=size+"px";
+        b.textContent=emo;
+        orbits.appendChild(b);
+        orbitBodies.push({el:b, r, a:idx/items.length*Math.PI*2 + k*0.9, speed});
+      });
+      k++;
+    }
+    addRing(ups.map(u=>u.ico), 11, "up");
+    unlockedGens.forEach(g=>{
+      addRing(Array(Math.min(S.gens[g.id],BODY_CAP)).fill(g.ico), 13);
+    });
+    knownRings=Math.max(knownRings,k);
+    // make room for the outermost ring
+    const outer=94+step*(k-1);
+    const pad=Math.max(14, outer-75+16);
+    $("orb-wrap").style.marginTop=$("orb-wrap").style.marginBottom=pad+"px";
+    positionOrbits(performance.now());
+  }
+  function positionOrbits(t){
+    for(const b of orbitBodies){
+      const a=b.a + t/1000*b.speed;
+      b.el.style.transform=
+        `translate(-50%,-50%) translate(${(Math.cos(a)*b.r).toFixed(1)}px,${(Math.sin(a)*b.r).toFixed(1)}px)`;
+    }
+  }
+  addEventListener("resize",()=>{orbitSig="";});
+
   // ---------- particles ----------
   function spawnMotes(x,y,n){
     for(let i=0;i<n;i++){
@@ -727,13 +789,21 @@
     catch(e){ if(!silent) toast("Save failed"); return; }
     if(!silent) toast("Saved");
   }
+  function sanitize(){
+    S.gens=S.gens||{}; S.genMult=S.genMult||{};
+    GENS.forEach(g=>{
+      if(typeof S.gens[g.id]!=="number"||!isFinite(S.gens[g.id])) S.gens[g.id]=0;
+      if(typeof S.genMult[g.id]!=="number"||!isFinite(S.genMult[g.id])) S.genMult[g.id]=1;
+    });
+    S.buffs=S.buffs||{}; S.exped=S.exped||{}; S.consts=S.consts||{}; S.ups=S.ups||{};
+  }
   function load(){
     const raw=localStorage.getItem(KEY);
     if(!raw) return false;
     try{
       const data=JSON.parse(decodeURIComponent(escape(atob(raw))));
       S=Object.assign(fresh(), data);
-      S.buffs=S.buffs||{}; S.exped=S.exped||{}; S.consts=S.consts||{};
+      sanitize();
       return true;
     }catch(e){ return false; }
   }
@@ -820,7 +890,7 @@
     try{
       const data=JSON.parse(decodeURIComponent(escape(atob(code.trim()))));
       S=Object.assign(fresh(),data);
-      S.buffs=S.buffs||{}; S.exped=S.exped||{}; S.consts=S.consts||{};
+      sanitize();
       save(true); toast("Save imported"); render();
     }catch(e){ toast("Invalid save code"); }
   };
@@ -844,6 +914,7 @@
     const g=perSec()*dt;
     if(g>0) gainLumen(g);
     render();
+    positionOrbits(now);
     requestAnimationFrame(loop);
   }
   requestAnimationFrame(loop);
