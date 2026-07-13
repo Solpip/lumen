@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Lumen — an idle game</title>
+<style>
+  :root{
+    --bg:#0b0f1a;
+    --bg2:#111726;
+    --panel:rgba(255,255,255,.035);
+    --panel-brd:rgba(255,255,255,.08);
+    --ink:#e8ecf6;
+    --muted:#8b93a7;
+    --gold:#ffd27a;
+    --glow:#8ec5ff;
+    --accent:#7ad0ff;
+    --good:#7ee0a8;
+    --bad:#ff8f8f;
+    --font:'Segoe UI',system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    font-family:var(--font);
+    color:var(--ink);
+    background:
+      radial-gradient(1200px 700px at 20% -10%, rgba(122,208,255,.10), transparent 60%),
+      radial-gradient(900px 600px at 90% 0%, rgba(255,210,122,.08), transparent 55%),
+      linear-gradient(180deg, var(--bg2), var(--bg));
+    background-attachment:fixed;
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+  /* starfield */
+  #stars{position:fixed;inset:0;pointer-events:none;z-index:0}
+  .wrap{position:relative;z-index:1;max-width:1000px;margin:0 auto;padding:28px 18px 60px}
+  header{text-align:center;margin-bottom:22px}
+  h1{
+    font-weight:300;letter-spacing:.35em;margin:0;font-size:clamp(28px,6vw,46px);
+    text-transform:uppercase;
+    background:linear-gradient(90deg,#fff,var(--glow),var(--gold));
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .tagline{color:var(--muted);font-size:13px;letter-spacing:.22em;text-transform:uppercase;margin-top:8px}
+
+  .lumen-count{text-align:center;margin:26px 0 8px}
+  .lumen-count .amt{font-size:clamp(34px,9vw,58px);font-weight:200;letter-spacing:.02em;
+    text-shadow:0 0 34px rgba(142,197,255,.35)}
+  .lumen-count .amt b{font-weight:500;color:#fff}
+  .lumen-count .rate{color:var(--muted);font-size:15px;margin-top:4px;letter-spacing:.04em}
+  .lumen-count .rate span{color:var(--accent)}
+
+  .orb-wrap{display:flex;justify-content:center;margin:14px 0 30px}
+  .orb{
+    position:relative;width:150px;height:150px;border-radius:50%;cursor:pointer;border:none;
+    background:radial-gradient(circle at 35% 30%, #fff, var(--glow) 40%, #4a86c9 75%, #1f3a5c 100%);
+    box-shadow:0 0 60px rgba(142,197,255,.55), inset 0 0 30px rgba(255,255,255,.3);
+    transition:transform .08s ease, box-shadow .3s ease;
+    outline:none;
+  }
+  .orb:hover{box-shadow:0 0 80px rgba(142,197,255,.75), inset 0 0 30px rgba(255,255,255,.4)}
+  .orb:active{transform:scale(.94)}
+  .orb::after{content:"tap";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    color:rgba(20,34,54,.6);font-size:13px;letter-spacing:.3em;text-transform:uppercase;font-weight:600}
+
+  .float{position:absolute;pointer-events:none;color:var(--gold);font-weight:600;font-size:18px;
+    text-shadow:0 0 12px rgba(255,210,122,.6);animation:floatUp 1s ease-out forwards;z-index:5}
+  @keyframes floatUp{from{opacity:1;transform:translateY(0)}to{opacity:0;transform:translateY(-60px)}}
+
+  .tabs{display:flex;gap:8px;justify-content:center;margin-bottom:16px;flex-wrap:wrap}
+  .tab{background:var(--panel);border:1px solid var(--panel-brd);color:var(--muted);
+    padding:9px 18px;border-radius:999px;cursor:pointer;font-size:13px;letter-spacing:.12em;
+    text-transform:uppercase;transition:.2s}
+  .tab:hover{color:var(--ink)}
+  .tab.active{color:#0b0f1a;background:linear-gradient(90deg,var(--glow),var(--accent));border-color:transparent;font-weight:600}
+
+  .panel{display:none;animation:fade .3s ease}
+  .panel.active{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+  .grid{display:grid;grid-template-columns:1fr;gap:12px}
+  @media(min-width:640px){.grid{grid-template-columns:1fr 1fr}}
+
+  .card{background:var(--panel);border:1px solid var(--panel-brd);border-radius:16px;padding:16px 18px;
+    display:flex;align-items:center;gap:14px;transition:.18s;position:relative;overflow:hidden}
+  .card.buyable{cursor:pointer}
+  .card.buyable:hover{border-color:rgba(142,197,255,.4);background:rgba(142,197,255,.06)}
+  .card.locked{opacity:.45;filter:saturate(.4)}
+  .card .ico{font-size:30px;width:46px;text-align:center;flex:0 0 auto;filter:drop-shadow(0 0 8px rgba(142,197,255,.4))}
+  .card .body{flex:1;min-width:0}
+  .card .name{font-size:15px;font-weight:600;letter-spacing:.02em;display:flex;gap:8px;align-items:baseline}
+  .card .name .owned{color:var(--muted);font-weight:400;font-size:13px}
+  .card .desc{color:var(--muted);font-size:12.5px;margin-top:3px;line-height:1.4}
+  .card .cost{margin-left:auto;text-align:right;flex:0 0 auto}
+  .card .cost .price{font-weight:600;font-size:14px;white-space:nowrap}
+  .card .cost .price.ok{color:var(--good)}
+  .card .cost .price.no{color:var(--bad)}
+  .card .cost .prod{color:var(--muted);font-size:11.5px;margin-top:2px}
