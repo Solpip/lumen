@@ -110,6 +110,21 @@
   .obody.up{background:radial-gradient(circle at 32% 28%, #fff3d6, var(--gold) 45%, #a06a1f 85%);
     box-shadow:0 0 6px rgba(255,210,122,.75)}
 
+  /* the attendant (autoclicker familiar) */
+  .attendant{position:absolute;left:50%;top:50%;width:16px;height:16px;border-radius:50%;
+    pointer-events:none;z-index:2;display:none;
+    background:radial-gradient(circle at 34% 30%, #fff, var(--gold) 55%, #b57a24 100%);
+    box-shadow:0 0 12px rgba(255,210,122,.85), 0 0 4px #fff inset;will-change:transform}
+  .attendant.on{display:block}
+  .attendant::after{content:"";position:absolute;inset:-3px;border-radius:50%;
+    border:1px solid rgba(255,210,122,.5);opacity:0}
+  .attendant.ping::after{animation:attPing .35s ease-out}
+  @keyframes attPing{from{opacity:.9;transform:scale(.6)}to{opacity:0;transform:scale(2.2)}}
+  .att-chip{display:inline-flex;align-items:center;gap:6px;padding:5px 13px;border-radius:999px;
+    font-size:12.5px;border:1px solid rgba(122,208,255,.4);color:var(--accent);
+    background:rgba(122,208,255,.07)}
+  .card.att-locked{opacity:.5;filter:saturate(.5);pointer-events:none}
+
   .float{position:absolute;pointer-events:none;color:var(--gold);font-weight:600;font-size:18px;
     text-shadow:0 0 12px rgba(255,210,122,.6);animation:floatUp 1s ease-out forwards;z-index:5}
   @keyframes floatUp{from{opacity:1;transform:translateY(0) scale(1)}to{opacity:0;transform:translateY(-70px) scale(1.15)}}
@@ -265,11 +280,13 @@
     <div id="orbits"></div>
     <button class="orb" id="orb" aria-label="Gather light"></button>
     <div class="focus-ring" id="focus-ring"></div>
+    <div class="attendant" id="attendant"></div>
   </div>
 
   <div class="tabs">
     <div class="tab active" data-tab="gen">Sources<span class="dot"></span></div>
     <div class="tab" data-tab="up">Upgrades<span class="dot"></span></div>
+    <div class="tab hidden" data-tab="att">Attendant<span class="dot"></span></div>
     <div class="tab hidden" data-tab="exp">Expeditions<span class="dot"></span></div>
     <div class="tab" data-tab="con">Constellations<span class="dot"></span></div>
     <div class="tab hidden" data-tab="refr">Refractory<span class="dot"></span></div>
@@ -291,6 +308,12 @@
   <div class="panel" id="panel-up">
     <div class="section-title">refinements</div>
     <div class="grid" id="up-list"></div>
+  </div>
+
+  <div class="panel" id="panel-att">
+    <div class="section-title">the attendant</div>
+    <div class="hint">a familiar that taps for you — and keeps your Nova combo alight</div>
+    <div class="grid" id="att-list"></div>
   </div>
 
   <div class="panel" id="panel-exp">
@@ -408,6 +431,31 @@
     {id:"u_all4", name:"The Chorus",      ico:"🎇", cost:5e12,  desc:"All sources ×3.",                        eff:s=>{for(const k in s.genMult)s.genMult[k]*=3}, req:s=>true},
   ];
 
+  // the attendant: an autoclicker, developed with lumen, woven into the Nova combo
+  const ATT_CADENCE_MAX=12, ATT_POWER_MAX=12, ATT_ATTUNE_MAX=6;
+  function attRate(){ return 0.5*(S.att.cadence); }               // taps/sec (before Nova bonus)
+  function attFrac(){ return 0.15+0.06*S.att.power; }             // share of a manual tap
+  function attFocusGain(){ return 0.2*S.att.attune; }             // focus per auto-tap
+  function attAwake(){ return S.att.cadence>0; }
+  function autonova(){ return S.att.attune>=ATT_ATTUNE_MAX; }
+  const ATTENDANT = [
+    {id:"cadence", key:"cadence", name:"Cadence", ico:"⏱️", max:ATT_CADENCE_MAX, base:2.5e4, growth:3.3,
+      desc:l=> l<=0
+        ? "Awaken the Attendant — a familiar that circles the orb and taps for you."
+        : `The Attendant taps ${fmt(0.5*l)}× per second (×2 during a Nova).`},
+    {id:"power", key:"power", name:"Precision", ico:"🎯", max:ATT_POWER_MAX, base:6e4, growth:3.05,
+      desc:l=> `Each auto-tap is worth ${Math.round((0.15+0.06*l)*100)}% of one of your taps.`,
+      lock:()=>!attAwake()},
+    {id:"attune", key:"attune", name:"Attunement", ico:"🔆", max:ATT_ATTUNE_MAX, base:3e5, growth:4.2,
+      desc:l=> l>=ATT_ATTUNE_MAX
+        ? "Auto-taps build focus — and Novas now release automatically when ready."
+        : l>0
+          ? `Auto-taps build ${(0.2*l).toFixed(1)} focus each. (Max level unlocks Auto-Nova.)`
+          : "Attune the Attendant so its taps charge your Nova meter.",
+      lock:()=>!attAwake()},
+  ];
+  function attCost(a){ return Math.ceil(a.base*Math.pow(a.growth, S.att[a.key])); }
+
   const EXPEDITIONS = [
     {id:"skiff",   name:"Light Skiff",  ico:"🛶", dur:120,  eff:2.0,
       desc:"A swift dart past the near dark. Returns in 2 minutes."},
@@ -497,6 +545,7 @@
       buffs:{}, exped:{}, consts:{}, refractory:{}, seen:{},
       focus:0, novas:0, blessing:0, blessTap:0,
       cometStreak:0, bestStreak:0, wanders:0,
+      att:{cadence:0, power:0, attune:0}, autoClicks:0,
       buyQty:1,
     };
   }
@@ -564,7 +613,7 @@
 
   // ---------- rendering ----------
   const $=id=>document.getElementById(id);
-  let genCards={}, upCards={}, expCards={}, conCards={}, refrCards={};
+  let genCards={}, upCards={}, expCards={}, conCards={}, refrCards={}, attCards={};
   let lastBuffHtml=null;
 
   function buildGenList(){
@@ -638,6 +687,23 @@
       conCards[cn.id]={el:c};
     });
   }
+  function buildAttList(){
+    const el=$("att-list"); el.innerHTML="";
+    ATTENDANT.forEach(a=>{
+      const c=document.createElement("div");
+      c.className="card buyable";
+      c.innerHTML=`<div class="ico">${a.ico}</div>
+        <div class="body">
+          <div class="name">${a.name} <span class="lvl" data-lvl></span></div>
+          <div class="desc" data-desc></div>
+        </div>
+        <div class="cost"><div class="price" data-price></div></div>`;
+      c.onclick=()=>buyAtt(a);
+      el.appendChild(c);
+      attCards[a.id]={el:c, lvl:c.querySelector("[data-lvl]"), desc:c.querySelector("[data-desc]"),
+        price:c.querySelector("[data-price]")};
+    });
+  }
   function buildRefrList(){
     const el=$("refr-list"); el.innerHTML="";
     REFRACTORY.forEach(r=>{
@@ -671,6 +737,7 @@
     $("perclick").textContent=fmt(perClick());
 
     // module unlock moments
+    if(S.novas>=1) unlockTab("att","🛰️ New module: the Attendant will tap for you");
     if(S.totalEver>=5000) unlockTab("exp","🚢 New module: Expeditions — send light into the void");
     if(S.ascensions>0||S.prisms>0) unlockTab("refr","⚒️ New module: the Prism Refractory is open");
 
@@ -679,8 +746,12 @@
     if(buffActive("surge")) bh+=`<span class="buff">🌞 Surge ×7 · ${fmtTime((S.buffs.surge-Date.now())/1000)}</span>`;
     if(buffActive("nova")) bh+=`<span class="buff novab">💥 Nova ×3 · ${fmtTime((S.buffs.nova-Date.now())/1000)}</span>`;
     if(buffActive("frenzy")) bh+=`<span class="buff frenzy">⚡ Frenzy ×20 taps · ${fmtTime((S.buffs.frenzy-Date.now())/1000)}</span>`;
-    if(S.focus>=FOCUS_MAX && !buffActive("nova"))
+    if(S.focus>=FOCUS_MAX && !buffActive("nova") && !autonova())
       bh+=`<button class="buff novab" data-nova>💥 NOVA READY — release!</button>`;
+    if(attAwake()){
+      const r=attRate()*(buffActive("nova")?2:1);
+      bh+=`<span class="att-chip">🛰️ Attendant · ${fmt(r)}/s${autonova()?" · auto-nova":""}</span>`;
+    }
     if(lastBuffHtml!==bh){ lastBuffHtml=bh; bEl.innerHTML=bh; }
     $("orb").classList.toggle("surging", !!buffActive("surge") && !buffActive("nova"));
     $("orb").classList.toggle("nova", !!buffActive("nova"));
@@ -774,6 +845,26 @@
     if(!tabEl("refr").classList.contains("hidden"))
       tabEl("refr").classList.toggle("notify",refrAfford);
 
+    // attendant
+    let attAfford=false;
+    ATTENDANT.forEach(a=>{
+      const ui=attCards[a.id]; const lvl=S.att[a.key];
+      const locked=a.lock && a.lock();
+      ui.el.classList.toggle("att-locked", !!locked);
+      ui.lvl.textContent = lvl>0 ? `Lv ${lvl}/${a.max}` : "";
+      ui.desc.textContent = a.desc(lvl);
+      if(lvl>=a.max){ ui.price.textContent="MAX"; ui.price.className="price"; ui.el.classList.remove("afford"); return; }
+      const cost=attCost(a);
+      ui.price.textContent = (lvl<=0 && a.id==="cadence") ? ("Awaken · "+fmt(cost)) : fmt(cost);
+      ui.price.className="price "+(S.lumen>=cost?"ok":"no");
+      const canBuy=!locked && S.lumen>=cost;
+      ui.el.classList.toggle("afford", canBuy);
+      if(canBuy) attAfford=true;
+    });
+    $("attendant").classList.toggle("on", attAwake());
+    if(!tabEl("att").classList.contains("hidden"))
+      tabEl("att").classList.toggle("notify",attAfford);
+
     // ascend panel
     const gain=ascGain();
     $("asc-gain").textContent=fmt(gain);
@@ -853,6 +944,60 @@
     spawnMotes(r.left+r.width/2, r.top+r.height/2, 26);
     render();
   }
+  function buyAtt(a){
+    if(a.lock && a.lock()) return;
+    const lvl=S.att[a.key];
+    if(lvl>=a.max) return;
+    const cost=attCost(a);
+    if(S.lumen<cost) return;
+    S.lumen-=cost; S.att[a.key]=lvl+1;
+    if(a.id==="cadence" && lvl===0) toast("🛰️ The Attendant awakens and begins to circle.");
+    else if(a.id==="attune" && lvl+1>=a.max) toast("🔆 Auto-Nova online — Novas now fire themselves.");
+    else toast(`${a.name} → level ${lvl+1}`);
+    burst(attCards[a.id].el, 8);
+    render();
+  }
+  // autoclicker: driven by the main loop, feeding the same Nova combo as manual taps
+  let autoAcc=0;
+  function autoTick(dt){
+    if(!attAwake()) return;
+    let rate=attRate();
+    if(buffActive("nova")) rate*=2;        // a Nova empowers the Attendant → charges the next one faster
+    autoAcc+=dt*rate;
+    let guard=0;
+    while(autoAcc>=1 && guard<20){ autoAcc-=1; doAutoTap(); guard++; }
+    if(autoAcc>20) autoAcc=0;
+  }
+  function doAutoTap(){
+    const gain=perClick()*attFrac();
+    gainLumen(gain);
+    S.autoClicks++;
+    if(S.att.attune>0 && S.focus<FOCUS_MAX){
+      S.focus=Math.min(FOCUS_MAX, S.focus+attFocusGain());
+      if(S.focus>=FOCUS_MAX && autonova() && !buffActive("nova")) fireNova();
+    }
+    pingAttendant();
+    if(Math.random()<0.3){
+      const r=$("attendant").getBoundingClientRect();
+      if(r.width) spawnMotes(r.left+r.width/2, r.top+r.height/2, 1);
+    }
+  }
+  let attAngle=Math.random()*Math.PI*2, attLastT=performance.now();
+  function positionAttendant(now){
+    const el=$("attendant");
+    if(!attAwake()){ attLastT=now; return; }
+    const dt=(now-attLastT)/1000; attLastT=now;
+    let spin=1.1*(buffActive("nova")?2:1);
+    attAngle+=dt*spin;
+    const rad=84;
+    el.style.transform=`translate(-50%,-50%) translate(${(Math.cos(attAngle)*rad).toFixed(1)}px,${(Math.sin(attAngle)*rad).toFixed(1)}px)`;
+  }
+  let pingT=null;
+  function pingAttendant(){
+    const el=$("attendant");
+    el.classList.remove("ping"); void el.offsetWidth; el.classList.add("ping");
+  }
+
   function ascend(){
     const gain=ascGain();
     if(S.totalThis<1e6 || gain<=0) return;
@@ -1120,8 +1265,10 @@
     });
     S.buffs=S.buffs||{}; S.exped=S.exped||{}; S.consts=S.consts||{}; S.ups=S.ups||{};
     S.refractory=S.refractory||{}; S.seen=S.seen||{};
-    ["focus","novas","blessing","blessTap","cometStreak","bestStreak","wanders","comets","expedDone"]
+    ["focus","novas","blessing","blessTap","cometStreak","bestStreak","wanders","comets","expedDone","autoClicks"]
       .forEach(k=>{ if(typeof S[k]!=="number"||!isFinite(S[k])) S[k]=0; });
+    S.att=S.att||{cadence:0,power:0,attune:0};
+    ["cadence","power","attune"].forEach(k=>{ if(typeof S.att[k]!=="number"||!isFinite(S.att[k])||S.att[k]<0) S.att[k]=0; });
     if(S.buyQty!==10&&S.buyQty!==25&&S.buyQty!=="max") S.buyQty=1;
   }
   function load(){
@@ -1235,7 +1382,7 @@
   addEventListener("beforeunload",()=>save(true));
 
   // ---------- boot ----------
-  buildGenList(); buildUpList(); buildExpList(); buildConList(); buildRefrList(); starfield();
+  buildGenList(); buildUpList(); buildAttList(); buildExpList(); buildConList(); buildRefrList(); starfield();
   if(load()) offlineProgress();
   // restore buy-qty pill
   document.querySelectorAll(".qty").forEach(x=>{
@@ -1247,7 +1394,8 @@
   setInterval(checkConsts, 2000);
 
   // debug/testing hooks (harmless in production)
-  window._lumen={spawnComet, spawnWanderer, fireNova, state:()=>S};
+  window._lumen={spawnComet, spawnWanderer, fireNova, state:()=>S,
+    grant:n=>{gainLumen(n);render();}};
 
   // main loop
   let last=performance.now();
@@ -1255,8 +1403,10 @@
     const dt=(now-last)/1000; last=now;
     const g=perSec()*dt;
     if(g>0) gainLumen(g);
+    autoTick(dt);
     render();
     positionOrbits(now);
+    positionAttendant(now);
     requestAnimationFrame(loop);
   }
   requestAnimationFrame(loop);
