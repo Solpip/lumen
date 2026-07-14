@@ -34,7 +34,6 @@
     -webkit-font-smoothing:antialiased;
     overflow-x:hidden;
   }
-  /* aurora */
   .aurora{position:fixed;inset:-20% -10%;pointer-events:none;z-index:0;opacity:.5;filter:blur(60px)}
   .aurora::before,.aurora::after{content:"";position:absolute;width:60%;height:45%;border-radius:50%;
     mix-blend-mode:screen}
@@ -63,15 +62,20 @@
   .lumen-count .rate{color:var(--muted);font-size:15px;margin-top:4px;letter-spacing:.04em}
   .lumen-count .rate span{color:var(--accent)}
 
-  /* active buffs */
   .buffs{display:flex;gap:8px;justify-content:center;margin:10px 0 0;flex-wrap:wrap;min-height:30px}
   .buff{display:inline-flex;align-items:center;gap:7px;padding:5px 14px;border-radius:999px;font-size:12.5px;
     border:1px solid rgba(255,210,122,.45);color:var(--gold);background:rgba(255,210,122,.08);
-    animation:buffPulse 1.6s ease-in-out infinite}
+    animation:buffPulse 1.6s ease-in-out infinite;font-family:var(--font)}
   .buff.frenzy{border-color:rgba(201,166,255,.5);color:var(--violet);background:rgba(201,166,255,.08)}
+  .buff.novab{border-color:rgba(255,255,255,.6);color:#fff;background:rgba(255,255,255,.09);cursor:pointer}
   @keyframes buffPulse{0%,100%{box-shadow:0 0 6px rgba(255,210,122,.2)}50%{box-shadow:0 0 18px rgba(255,210,122,.45)}}
 
   .orb-wrap{display:flex;justify-content:center;margin:14px 0 26px;position:relative}
+  .focus-ring{position:absolute;left:50%;top:50%;width:178px;height:178px;margin:-89px 0 0 -89px;
+    border-radius:50%;pointer-events:none;z-index:1;
+    -webkit-mask:radial-gradient(closest-side, transparent 90%, #000 91%);
+    mask:radial-gradient(closest-side, transparent 90%, #000 91%)}
+  .focus-ring.full{animation:buffPulse 1s infinite}
   .orb{
     position:relative;width:150px;height:150px;border-radius:50%;cursor:pointer;border:none;
     background:radial-gradient(circle at 35% 30%, #fff, var(--glow) 40%, #4a86c9 75%, #1f3a5c 100%);
@@ -79,6 +83,7 @@
     transition:transform .08s ease;
     outline:none;
     animation:breathe 4.5s ease-in-out infinite;
+    z-index:1;
   }
   @keyframes breathe{
     0%,100%{box-shadow:0 0 55px rgba(142,197,255,.5), inset 0 0 30px rgba(255,255,255,.3)}
@@ -87,9 +92,12 @@
   .orb:active{transform:scale(.94)}
   .orb.surging{animation:breathe 1.1s ease-in-out infinite;
     background:radial-gradient(circle at 35% 30%, #fff, var(--gold) 40%, #c98a2a 75%, #5c3f1f 100%)}
+  .orb.nova{animation:breathe .6s ease-in-out infinite;
+    background:radial-gradient(circle at 35% 30%, #fff, #fff 30%, var(--gold) 60%, #c98a2a 100%)}
   .orb::after{content:"tap";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
     color:rgba(20,34,54,.6);font-size:13px;letter-spacing:.3em;text-transform:uppercase;font-weight:600}
-  /* orbit system: one ring per unlocked source + an inner ring of upgrades */
+
+  /* orbit system */
   #orbits{position:absolute;left:50%;top:50%;width:0;height:0;pointer-events:none;z-index:0}
   .oring{position:absolute;left:0;top:0;border-radius:50%;border:1px dashed rgba(142,197,255,.15);
     box-shadow:0 0 20px rgba(142,197,255,.04) inset}
@@ -101,7 +109,6 @@
     box-shadow:0 0 5px rgba(142,197,255,.65)}
   .obody.up{background:radial-gradient(circle at 32% 28%, #fff3d6, var(--gold) 45%, #a06a1f 85%);
     box-shadow:0 0 6px rgba(255,210,122,.75)}
-  .orb{z-index:1}
 
   .float{position:absolute;pointer-events:none;color:var(--gold);font-weight:600;font-size:18px;
     text-shadow:0 0 12px rgba(255,210,122,.6);animation:floatUp 1s ease-out forwards;z-index:5}
@@ -111,7 +118,6 @@
     box-shadow:0 0 8px var(--glow);z-index:4;animation:moteUp linear forwards}
   @keyframes moteUp{from{opacity:.9;transform:translate(0,0) scale(1)}to{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.3)}}
 
-  /* comet event */
   .comet{position:fixed;z-index:30;cursor:pointer;font-size:38px;user-select:none;
     filter:drop-shadow(0 0 14px rgba(255,210,122,.9));transition:transform .15s;
     animation:cometWiggle .8s ease-in-out infinite}
@@ -120,12 +126,30 @@
   .comet .trail{position:absolute;top:50%;left:100%;width:110px;height:3px;
     background:linear-gradient(90deg, rgba(255,210,122,.8), transparent);border-radius:3px}
 
+  /* wanderer choice events */
+  .wander{position:fixed;right:18px;bottom:18px;z-index:35;width:300px;max-width:calc(100vw - 36px);
+    background:linear-gradient(160deg, rgba(30,38,60,.97), rgba(17,23,38,.97));
+    border:1px solid rgba(255,210,122,.35);border-radius:16px;padding:16px 18px;
+    box-shadow:0 12px 40px rgba(0,0,0,.5), 0 0 30px rgba(255,210,122,.08);
+    transform:translateX(120%);transition:transform .45s cubic-bezier(.2,.9,.3,1.1)}
+  .wander.show{transform:none}
+  .wander .wt{font-weight:600;font-size:15px;color:var(--gold);display:flex;gap:8px;align-items:center}
+  .wander .wd{font-size:12.5px;color:var(--muted);line-height:1.5;margin:8px 0 12px}
+  .wander .wo{display:flex;flex-direction:column;gap:8px}
+  .wander button{background:var(--panel);border:1px solid var(--panel-brd);color:var(--ink);
+    border-radius:10px;padding:9px 12px;font-size:12.5px;cursor:pointer;text-align:left;
+    transition:.15s;line-height:1.35}
+  .wander button:hover{border-color:var(--gold);background:rgba(255,210,122,.07)}
+  .wander .wtimer{height:2px;background:rgba(255,255,255,.08);border-radius:2px;margin-top:12px;overflow:hidden}
+  .wander .wtimer i{display:block;height:100%;background:var(--gold);width:100%}
+
   .tabs{display:flex;gap:8px;justify-content:center;margin-bottom:16px;flex-wrap:wrap}
   .tab{background:var(--panel);border:1px solid var(--panel-brd);color:var(--muted);
-    padding:9px 16px;border-radius:999px;cursor:pointer;font-size:12.5px;letter-spacing:.1em;
+    padding:9px 15px;border-radius:999px;cursor:pointer;font-size:12px;letter-spacing:.09em;
     text-transform:uppercase;transition:.2s;position:relative}
   .tab:hover{color:var(--ink)}
   .tab.active{color:#0b0f1a;background:linear-gradient(90deg,var(--glow),var(--accent));border-color:transparent;font-weight:600}
+  .tab.hidden{display:none}
   .tab .dot{position:absolute;top:2px;right:4px;width:8px;height:8px;border-radius:50%;
     background:var(--gold);box-shadow:0 0 8px var(--gold);display:none}
   .tab.notify .dot{display:block;animation:buffPulse 1.2s infinite}
@@ -136,6 +160,12 @@
 
   .grid{display:grid;grid-template-columns:1fr;gap:12px}
   @media(min-width:640px){.grid{grid-template-columns:1fr 1fr}}
+
+  .qty-row{display:flex;gap:6px;justify-content:center;margin:0 0 14px}
+  .qty{background:var(--panel);border:1px solid var(--panel-brd);color:var(--muted);
+    padding:6px 14px;border-radius:999px;cursor:pointer;font-size:12px;font-weight:600;transition:.15s}
+  .qty:hover{color:var(--ink)}
+  .qty.active{color:#0b0f1a;background:var(--gold);border-color:transparent}
 
   .card{background:var(--panel);border:1px solid var(--panel-brd);border-radius:16px;padding:16px 18px;
     display:flex;align-items:center;gap:14px;transition:.18s;position:relative;overflow:hidden}
@@ -163,7 +193,6 @@
   .card .cost .price.no{color:var(--bad)}
   .card .cost .prod{color:var(--muted);font-size:11.5px;margin-top:2px}
 
-  /* expeditions */
   .exp-card{flex-direction:column;align-items:stretch;gap:10px}
   .exp-top{display:flex;align-items:center;gap:14px}
   .exp-btn{background:linear-gradient(90deg,var(--glow),var(--accent));color:#0b0f1a;border:none;
@@ -175,7 +204,6 @@
   .exp-status{font-size:12.5px;color:var(--muted)}
   .exp-status b{color:var(--accent)}
 
-  /* constellations */
   .const-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
   .const{background:var(--panel);border:1px solid var(--panel-brd);border-radius:14px;padding:14px;
     text-align:center;transition:.2s}
@@ -186,10 +214,18 @@
   .const.done .cico{filter:none;animation:icoBob 3s ease-in-out infinite}
   .const.done .cname{color:var(--gold)}
 
+  /* prism refractory */
+  .prism-bal{text-align:center;margin-bottom:16px;font-size:14px;color:var(--muted)}
+  .prism-bal b{color:var(--gold);font-size:20px}
+  .refr-card .lvl{color:var(--gold);font-weight:600;font-size:11.5px;letter-spacing:.06em}
+
   .prestige-box{text-align:center;background:var(--panel);border:1px solid var(--panel-brd);
     border-radius:18px;padding:24px;max-width:560px;margin:0 auto}
   .prestige-box p{color:var(--muted);line-height:1.6;font-size:14px}
   .prism{color:var(--gold);font-weight:600}
+  .nextbar{height:5px;border-radius:5px;background:rgba(255,255,255,.07);margin:14px auto 4px;max-width:340px;overflow:hidden}
+  .nextbar i{display:block;height:100%;background:linear-gradient(90deg,var(--gold),#ffb85c);border-radius:5px;transition:width .3s}
+  .nextlbl{font-size:11.5px;color:var(--muted)}
   .btn{background:linear-gradient(90deg,var(--gold),#ffb85c);color:#2a1c05;border:none;
     padding:13px 30px;border-radius:999px;font-size:14px;font-weight:700;letter-spacing:.1em;
     text-transform:uppercase;cursor:pointer;transition:.2s;margin-top:12px}
@@ -228,19 +264,27 @@
   <div class="orb-wrap" id="orb-wrap">
     <div id="orbits"></div>
     <button class="orb" id="orb" aria-label="Gather light"></button>
+    <div class="focus-ring" id="focus-ring"></div>
   </div>
 
   <div class="tabs">
-    <div class="tab active" data-tab="gen">Generators<span class="dot"></span></div>
+    <div class="tab active" data-tab="gen">Sources<span class="dot"></span></div>
     <div class="tab" data-tab="up">Upgrades<span class="dot"></span></div>
-    <div class="tab" data-tab="exp">Expeditions<span class="dot"></span></div>
+    <div class="tab hidden" data-tab="exp">Expeditions<span class="dot"></span></div>
     <div class="tab" data-tab="con">Constellations<span class="dot"></span></div>
+    <div class="tab hidden" data-tab="refr">Refractory<span class="dot"></span></div>
     <div class="tab" data-tab="asc">Ascend<span class="dot"></span></div>
   </div>
 
   <div class="panel active" id="panel-gen">
     <div class="section-title">radiant sources</div>
     <div class="hint">every 25 of a source doubles its shine ✦</div>
+    <div class="qty-row" id="qty-row">
+      <button class="qty active" data-q="1">×1</button>
+      <button class="qty" data-q="10">×10</button>
+      <button class="qty" data-q="25">×25</button>
+      <button class="qty" data-q="max">MAX</button>
+    </div>
     <div class="grid" id="gen-list"></div>
   </div>
 
@@ -261,15 +305,25 @@
     <div class="const-grid" id="con-list"></div>
   </div>
 
+  <div class="panel" id="panel-refr">
+    <div class="section-title">the prism refractory</div>
+    <div class="hint">spend Prisms on permanent powers — or keep them for their passive glow</div>
+    <div class="prism-bal">You hold <b id="refr-bal">0</b> Prisms · each grants +10% production while held</div>
+    <div class="grid" id="refr-list"></div>
+  </div>
+
   <div class="panel" id="panel-asc">
     <div class="section-title">the long night</div>
     <div class="prestige-box">
       <p>Let this cosmos fade and scatter its light into <span class="prism">Prisms</span>.
-      Each Prism permanently bends <b>+10%</b> more light through everything you build.</p>
+      Each Prism held bends <b>+10%</b> more light through everything you build —
+      and Prisms are the only currency of the <b>Refractory</b>.</p>
       <p style="margin-top:14px">Ascending now yields <span class="prism" id="asc-gain">0</span> Prisms.<br>
       <span style="font-size:12.5px">You hold <span class="prism" id="asc-have">0</span> Prisms · <b id="asc-mult">×1.00</b> to all production</span></p>
+      <div class="nextbar"><i id="asc-next-bar" style="width:0%"></i></div>
+      <div class="nextlbl" id="asc-next-lbl"></div>
       <button class="btn" id="asc-btn" disabled>Ascend</button>
-      <p style="font-size:11.5px;margin-top:16px">Requires <b>1M</b> total lumen gathered this cosmos to ascend.</p>
+      <p style="font-size:11.5px;margin-top:16px" id="asc-tip">Requires <b>1M</b> total lumen gathered this cosmos.</p>
     </div>
   </div>
 
@@ -283,6 +337,7 @@
   </div>
 </div>
 <div class="toast" id="toast"></div>
+<div class="wander" id="wander"></div>
 
 <script>
 "use strict";
@@ -306,32 +361,51 @@
 
   // ---------- game definition ----------
   const GENS = [
-    {id:"candle",  name:"Candle",   ico:"🕯️", base:15,        rate:0.1,   desc:"A flicker against the dark."},
-    {id:"lantern", name:"Lantern",  ico:"🏮", base:120,       rate:1,     desc:"Steady, warm, patient."},
-    {id:"beacon",  name:"Beacon",   ico:"🗼", base:1400,      rate:8,     desc:"Calls light from afar."},
-    {id:"star",    name:"Star",     ico:"⭐", base:20000,     rate:47,    desc:"A furnace of quiet fire."},
-    {id:"nebula",  name:"Nebula",   ico:"🌌", base:330000,    rate:260,   desc:"Clouds that cradle newborn suns."},
-    {id:"pulsar",  name:"Pulsar",   ico:"💫", base:5.1e6,     rate:1400,  desc:"A heartbeat of pure radiance."},
-    {id:"galaxy",  name:"Galaxy",   ico:"🌠", base:8.7e7,     rate:7800,  desc:"Ten billion suns, singing."},
-    {id:"quasar",  name:"Quasar",   ico:"✨", base:1.6e9,     rate:44000, desc:"The brightest thing that is."},
+    {id:"candle",  name:"Candle",         ico:"🕯️", base:15,      rate:0.1,    desc:"A flicker against the dark."},
+    {id:"lantern", name:"Lantern",        ico:"🏮", base:120,     rate:1,      desc:"Steady, warm, patient."},
+    {id:"beacon",  name:"Beacon",         ico:"🗼", base:1400,    rate:8,      desc:"Calls light from afar."},
+    {id:"star",    name:"Star",           ico:"⭐", base:20000,   rate:47,     desc:"A furnace of quiet fire."},
+    {id:"nebula",  name:"Nebula",         ico:"🌌", base:330000,  rate:260,    desc:"Clouds that cradle newborn suns."},
+    {id:"pulsar",  name:"Pulsar",         ico:"💫", base:5.1e6,   rate:1400,   desc:"A heartbeat of pure radiance."},
+    {id:"galaxy",  name:"Galaxy",         ico:"🌠", base:8.7e7,   rate:7800,   desc:"Ten billion suns, singing."},
+    {id:"quasar",  name:"Quasar",         ico:"✨", base:1.6e9,   rate:44000,  desc:"The brightest thing that is."},
+    {id:"singul",  name:"Singularity",    ico:"🕳️", base:3.2e10,  rate:255000, desc:"Light that bends back to listen."},
+    {id:"first",   name:"The First Light",ico:"🌄", base:7.7e11,  rate:1.5e6,  desc:"An echo of the beginning itself."},
   ];
   const GROWTH = 1.15;
   const MILESTONE = 25;
+  const FOCUS_MAX = 30;
+
+  // synergy upgrades: dynamic multipliers recomputed every frame
+  const SYN = {
+    u_syn1:{tgt:"lantern", src:"candle",  per:0.01},
+    u_syn2:{tgt:"beacon",  src:"lantern", per:0.01},
+    u_syn3:{tgt:"star",    src:"beacon",  per:0.01},
+    u_syn4:{tgt:"all",     src:"quasar",  per:0.005},
+  };
 
   const UPS = [
-    {id:"u_tap1", name:"Kindled Touch",  ico:"👆", cost:100,   desc:"Each tap gathers ×2 light.",         eff:s=>s.tapMult*=2, req:s=>true},
-    {id:"u_candle",name:"Beeswax",       ico:"🕯️", cost:1200,  desc:"Candles shine ×2.",                  eff:s=>s.genMult.candle*=2, req:s=>s.gens.candle>=5},
-    {id:"u_tap2", name:"Sunlit Palms",   ico:"🖐️", cost:6000,  desc:"Each tap also gains +1% of /sec.",   eff:s=>s.tapPct+=0.01, req:s=>true},
-    {id:"u_lantern",name:"Oil of Dawn",  ico:"🏮", cost:15000, desc:"Lanterns shine ×2.",                 eff:s=>s.genMult.lantern*=2, req:s=>s.gens.lantern>=5},
-    {id:"u_all1", name:"Clear Skies",    ico:"🌤️", cost:90000, desc:"All sources ×1.5.",                  eff:s=>{for(const k in s.genMult)s.genMult[k]*=1.5}, req:s=>true},
-    {id:"u_beacon",name:"Lighthouse Lens",ico:"🔭",cost:250000,desc:"Beacons shine ×3.",                  eff:s=>s.genMult.beacon*=3, req:s=>s.gens.beacon>=5},
-    {id:"u_comet", name:"Comet Charts",  ico:"☄️", cost:600000,desc:"Comets appear 30% more often.",      eff:s=>s.cometFreq=0.7, req:s=>s.comets>=1},
-    {id:"u_tap3", name:"Radiant Reach",  ico:"🌟", cost:1.2e6, desc:"Each tap also gains +4% of /sec.",   eff:s=>s.tapPct+=0.04, req:s=>true},
-    {id:"u_star", name:"Fusion Core",    ico:"⭐", cost:5e6,   desc:"Stars shine ×3.",                    eff:s=>s.genMult.star*=3, req:s=>s.gens.star>=5},
-    {id:"u_exp",  name:"Solar Sails",    ico:"⛵", cost:2e7,   desc:"Expeditions return 25% richer.",     eff:s=>s.expBoost=1.25, req:s=>s.expedDone>=3},
-    {id:"u_all2", name:"Cosmic Harmony", ico:"🎼", cost:5e7,   desc:"All sources ×2.",                    eff:s=>{for(const k in s.genMult)s.genMult[k]*=2}, req:s=>true},
-    {id:"u_neb",  name:"Stellar Nursery",ico:"🌌", cost:2e8,   desc:"Nebulae shine ×3.",                  eff:s=>s.genMult.nebula*=3, req:s=>s.gens.nebula>=5},
-    {id:"u_all3", name:"Grand Unified",  ico:"♾️", cost:2e10,  desc:"All sources ×3.",                    eff:s=>{for(const k in s.genMult)s.genMult[k]*=3}, req:s=>true},
+    {id:"u_tap1", name:"Kindled Touch",   ico:"👆", cost:100,   desc:"Each tap gathers ×2 light.",             eff:s=>s.tapMult*=2, req:s=>true},
+    {id:"u_candle",name:"Beeswax",        ico:"🕯️", cost:1200,  desc:"Candles shine ×2.",                      eff:s=>s.genMult.candle*=2, req:s=>s.gens.candle>=5},
+    {id:"u_tap2", name:"Sunlit Palms",    ico:"🖐️", cost:6000,  desc:"Each tap also gains +1% of /sec.",       eff:s=>s.tapPct+=0.01, req:s=>true},
+    {id:"u_lantern",name:"Oil of Dawn",   ico:"🏮", cost:15000, desc:"Lanterns shine ×2.",                     eff:s=>s.genMult.lantern*=2, req:s=>s.gens.lantern>=5},
+    {id:"u_all1", name:"Clear Skies",     ico:"🌤️", cost:90000, desc:"All sources ×1.5.",                      eff:s=>{for(const k in s.genMult)s.genMult[k]*=1.5}, req:s=>true},
+    {id:"u_syn1", name:"Candlelit Rows",  ico:"🔗", cost:400000,desc:"Lanterns +1% per Candle owned.",         eff:s=>{}, req:s=>s.gens.candle>=15&&s.gens.lantern>=5},
+    {id:"u_beacon",name:"Lighthouse Lens",ico:"🔭", cost:250000,desc:"Beacons shine ×3.",                      eff:s=>s.genMult.beacon*=3, req:s=>s.gens.beacon>=5},
+    {id:"u_comet", name:"Comet Charts",   ico:"☄️", cost:600000,desc:"Comets appear 30% more often.",          eff:s=>{}, req:s=>s.comets>=1},
+    {id:"u_tap3", name:"Radiant Reach",   ico:"🌟", cost:1.2e6, desc:"Each tap also gains +4% of /sec.",       eff:s=>s.tapPct+=0.04, req:s=>true},
+    {id:"u_star", name:"Fusion Core",     ico:"⭐", cost:5e6,   desc:"Stars shine ×3.",                        eff:s=>s.genMult.star*=3, req:s=>s.gens.star>=5},
+    {id:"u_syn2", name:"Signal Fires",    ico:"🔗", cost:9e6,   desc:"Beacons +1% per Lantern owned.",         eff:s=>{}, req:s=>s.gens.lantern>=15&&s.gens.beacon>=5},
+    {id:"u_exp",  name:"Solar Sails",     ico:"⛵", cost:2e7,   desc:"Expeditions return 25% richer.",         eff:s=>{}, req:s=>s.expedDone>=3},
+    {id:"u_all2", name:"Cosmic Harmony",  ico:"🎼", cost:5e7,   desc:"All sources ×2.",                        eff:s=>{for(const k in s.genMult)s.genMult[k]*=2}, req:s=>true},
+    {id:"u_syn3", name:"Stellar Choir",   ico:"🔗", cost:1.5e8, desc:"Stars +1% per Beacon owned.",            eff:s=>{}, req:s=>s.gens.beacon>=15&&s.gens.star>=5},
+    {id:"u_neb",  name:"Stellar Nursery", ico:"🌌", cost:2e8,   desc:"Nebulae shine ×3.",                      eff:s=>s.genMult.nebula*=3, req:s=>s.gens.nebula>=5},
+    {id:"u_all3", name:"Grand Unified",   ico:"♾️", cost:2e10,  desc:"All sources ×3.",                        eff:s=>{for(const k in s.genMult)s.genMult[k]*=3}, req:s=>true},
+    {id:"u_sing", name:"Event Horizon",   ico:"🕳️", cost:1e11,  desc:"Singularities shine ×3.",                eff:s=>s.genMult.singul*=3, req:s=>s.gens.singul>=5},
+    {id:"u_tap4", name:"Hands of Dawn",   ico:"🌅", cost:2e11,  desc:"Each tap also gains +10% of /sec.",      eff:s=>s.tapPct+=0.10, req:s=>true},
+    {id:"u_syn4", name:"Galactic Web",    ico:"🕸️", cost:1e12,  desc:"ALL sources +0.5% per Quasar owned.",    eff:s=>{}, req:s=>s.gens.quasar>=10},
+    {id:"u_first",name:"Dawnbreaker",     ico:"🌄", cost:2.5e12,desc:"The First Light shines ×3.",             eff:s=>s.genMult.first*=3, req:s=>s.gens.first>=5},
+    {id:"u_all4", name:"The Chorus",      ico:"🎇", cost:5e12,  desc:"All sources ×3.",                        eff:s=>{for(const k in s.genMult)s.genMult[k]*=3}, req:s=>true},
   ];
 
   const EXPEDITIONS = [
@@ -341,6 +415,53 @@
       desc:"Trades warmth with sleeping worlds. Returns in 10 minutes."},
     {id:"ark",     name:"Radiant Ark",  ico:"🚀", dur:1800, eff:3.4,
       desc:"A pilgrimage to the void's far shore. Returns in 30 minutes."},
+  ];
+
+  // prism refractory: permanent powers bought with Prisms
+  const REFRACTORY = [
+    {id:"r_kindle", name:"Eternal Kindling", ico:"🔥", max:5, baseCost:3,
+      desc:l=>`Taps ×2 per level (now ×${fmt(Math.pow(2,l))}).`},
+    {id:"r_cache",  name:"Stellar Cache",    ico:"💰", max:4, baseCost:2,
+      desc:l=>`Begin each cosmos with ${fmt(Math.pow(10,2+2*(l+1)))} lumen.`},
+    {id:"r_ember",  name:"Ember Bed",        ico:"🪵", max:3, baseCost:4,
+      desc:l=>`Begin each cosmos with ${15*(l+1)} Candles, ${8*(l+1)} Lanterns, ${3*(l+1)} Beacons.`},
+    {id:"r_lure",   name:"Comet Lure",       ico:"☄️", max:3, baseCost:4,
+      desc:l=>`Comets appear ${Math.round((1-Math.pow(0.85,l+1))*100)}% more often.`},
+    {id:"r_hull",   name:"Deep Hulls",       ico:"🚢", max:3, baseCost:5,
+      desc:l=>`Expeditions return ×${fmt(Math.pow(1.5,l+1))} richer.`},
+    {id:"r_night",  name:"Night Vision",     ico:"🌙", max:3, baseCost:3,
+      desc:l=>`Offline gathering at ${Math.min(100,50+17*(l+1))}% efficiency.`},
+  ];
+  function refrCost(r, lvl){ return r.baseCost*Math.pow(2,lvl); }
+  function refrLvl(id){ return S.refractory[id]||0; }
+
+  // wanderer choice events
+  const WANDERERS = [
+    {ico:"🎭", t:"The Tollkeeper",
+     d:"A tall shadow bars the road through the dark, palm outstretched. It does not ask twice.",
+     a:{label:"Pay the toll — lose 25% of your lumen, gain a 90s Solar Surge (×7)",
+        eff(){ S.lumen*=0.75; addBuff("surge",90); return "The dark parts before you."; }},
+     b:{label:"Walk the long way — receive 3 minutes of production now",
+        eff(){ const g=perSecRaw()*180; gainLumen(g); return "+"+fmt(g)+" lumen for your patience."; }}},
+    {ico:"🌑", t:"The Dying Star",
+     d:"A faint star drifts close, its core barely warm. It asks for kindling to burn a while longer.",
+     a:{label:"Give 10 Candles — its gratitude blesses this cosmos (+5% production)",
+        eff(){ if(S.gens.candle<10) return null;
+          S.gens.candle-=10; S.blessing+=0.05; return "The star flares back to life. +5% blessing."; }},
+     b:{label:"Console it and move on — it leaves you 90s of production as thanks",
+        eff(){ const g=perSecRaw()*90; gainLumen(g); return "+"+fmt(g)+" lumen from its last warmth."; }}},
+    {ico:"🧿", t:"The Glass Merchant",
+     d:"A traveller unrolls a cloth of impossible lenses. \"For a price, friend, everything focuses.\"",
+     a:{label:"Trade 40% of your lumen for a 45s Tap Frenzy (×20) and Surge (×7)",
+        eff(){ S.lumen*=0.6; addBuff("frenzy",45); addBuff("surge",45); return "The world sharpens."; }},
+     b:{label:"Browse politely — sharpen your hands (+2% of /sec per tap this cosmos)",
+        eff(){ S.blessTap+=0.02; return "Your hands remember the lenses."; }}},
+    {ico:"🌠", t:"Meteor Storm",
+     d:"A storm of burning rock bears down on your gardens of light. There is time for one decision.",
+     a:{label:"Harvest the storm — instant 5 minutes of production",
+        eff(){ const g=perSecRaw()*300; gainLumen(g); return "+"+fmt(g)+" lumen wrested from the storm."; }},
+     b:{label:"Shelter and study — comets grant +1 streak permanently this cosmos",
+        eff(){ S.cometStreak+=1; return "You read the sky a little better now."; }}},
   ];
 
   const CONSTELLATIONS = [
@@ -353,9 +474,15 @@
     {id:"c_greed",   name:"Golden Hour",   ico:"🌅", desc:"Gather 100M lumen in total",  test:s=>s.totalEver>=1e8},
     {id:"c_swift",   name:"Stormtap",      ico:"⚡", desc:"Tap the orb 2,500 times",     test:s=>s.clicks>=2500},
     {id:"c_reborn",  name:"Phoenix",       ico:"🌇", desc:"Ascend once",                 test:s=>s.ascensions>=1},
-    {id:"c_legion",  name:"Legion of Suns",ico:"☀️", desc:"Own 100 total sources",       test:s=>GENS.reduce((a,g)=>a+s.gens[g.id],0)>=100},
+    {id:"c_legion",  name:"Legion of Suns",ico:"☀️", desc:"Own 100 total sources",       test:s=>totalOwned()>=100},
     {id:"c_deep",    name:"Deep Radiance", ico:"🔮", desc:"Reach 1M lumen /sec",         test:s=>perSecRaw()>=1e6},
     {id:"c_eternal", name:"The Eternal",   ico:"👑", desc:"Hold 10 Prisms",              test:s=>s.prisms>=10},
+    {id:"c_nova",    name:"Nova Heart",    ico:"💥", desc:"Release 5 Novas",             test:s=>s.novas>=5},
+    {id:"c_friend",  name:"Friend of Roads",ico:"🎭",desc:"Meet 5 wanderers",            test:s=>s.wanders>=5},
+    {id:"c_streak",  name:"Sky Reader",    ico:"📡", desc:"Reach a comet streak of 4",   test:s=>s.bestStreak>=4},
+    {id:"c_horde",   name:"The Radiant Horde",ico:"🏆",desc:"Own 400 total sources",     test:s=>totalOwned()>=400},
+    {id:"c_torrent", name:"Torrent of Dawn",ico:"🌞", desc:"Reach 1B lumen /sec",        test:s=>perSecRaw()>=1e9},
+    {id:"c_smith",   name:"Prism Smith",   ico:"⚒️", desc:"Buy 3 Refractory levels",     test:s=>Object.values(s.refractory).reduce((a,b)=>a+b,0)>=3},
   ];
 
   // ---------- state ----------
@@ -366,34 +493,79 @@
       lumen:0, totalThis:0, totalEver:0, prisms:0,
       gens, genMult, ups:{}, tapMult:1, tapPct:0,
       lastSave:Date.now(), started:Date.now(), clicks:0, ascensions:0,
-      comets:0, cometFreq:1, expedDone:0, expBoost:1,
-      buffs:{},            // {surge: endTs, frenzy: endTs}
-      exped:{},            // {skiff:{ends, reward}}
-      consts:{},           // {c_spark: 1}
+      comets:0, expedDone:0,
+      buffs:{}, exped:{}, consts:{}, refractory:{}, seen:{},
+      focus:0, novas:0, blessing:0, blessTap:0,
+      cometStreak:0, bestStreak:0, wanders:0,
+      buyQty:1,
     };
   }
   let S = fresh();
 
   // ---------- derived ----------
+  function totalOwned(){ return GENS.reduce((a,g)=>a+S.gens[g.id],0); }
   function prismMult(){ return 1 + S.prisms*0.10; }
   function constMult(){ return 1 + Object.keys(S.consts).length*0.02; }
+  function blessMult(){ return 1 + S.blessing; }
   function surgeMult(){ return buffActive("surge") ? 7 : 1; }
+  function novaMult(){ return buffActive("nova") ? 3 : 1; }
   function msMult(id){ return Math.pow(2, Math.floor(S.gens[id]/MILESTONE)); }
   function buffActive(k){ return S.buffs[k] && S.buffs[k] > Date.now(); }
-  function genProd(g){ return S.gens[g.id]*g.rate*S.genMult[g.id]*msMult(g.id)*prismMult()*constMult(); }
+  function addBuff(k,sec){ S.buffs[k]=Math.max(S.buffs[k]||0,Date.now())+sec*1000; }
+  function synMult(gid){
+    let m=1;
+    for(const uid in SYN){
+      if(!S.ups[uid]) continue;
+      const sy=SYN[uid];
+      if(sy.tgt===gid || sy.tgt==="all") m*=1+sy.per*S.gens[sy.src];
+    }
+    return m;
+  }
+  function genProd(g){
+    return S.gens[g.id]*g.rate*S.genMult[g.id]*msMult(g.id)*synMult(g.id)
+      *prismMult()*constMult()*blessMult();
+  }
   function perSecRaw(){ let t=0; GENS.forEach(g=>t+=genProd(g)); return t; }
-  function perSec(){ return perSecRaw()*surgeMult(); }
+  function perSec(){ return perSecRaw()*surgeMult()*novaMult(); }
+  function tapBase(){ return S.tapMult*Math.pow(2,refrLvl("r_kindle")); }
   function perClick(){
-    const base=(1*S.tapMult)*prismMult()*constMult() + perSecRaw()*S.tapPct;
+    const base=tapBase()*prismMult()*constMult() + perSecRaw()*(S.tapPct+S.blessTap);
     return base*(buffActive("frenzy")?20:1);
   }
   function genCost(g){ return Math.ceil(g.base*Math.pow(GROWTH,S.gens[g.id])); }
+  function bulkCost(g,n){
+    const c0=g.base*Math.pow(GROWTH,S.gens[g.id]);
+    return Math.ceil(c0*(Math.pow(GROWTH,n)-1)/(GROWTH-1));
+  }
+  function maxAfford(g){
+    const c0=g.base*Math.pow(GROWTH,S.gens[g.id]);
+    if(S.lumen<c0) return 0;
+    return Math.floor(Math.log(S.lumen*(GROWTH-1)/c0+1)/Math.log(GROWTH));
+  }
+  function buyCount(g){
+    if(S.buyQty==="max") return Math.max(1,maxAfford(g));
+    return S.buyQty;
+  }
   function ascGain(){ return Math.floor(Math.pow(S.totalThis/1e6, 0.5)); }
   function unlocked(g,i){ return i===0 || S.totalEver >= GENS[i-1].base*0.5; }
+  function offlineEff(){ return Math.min(1, 0.5+0.17*refrLvl("r_night")); }
+  function cometFreq(){
+    let f=1;
+    if(S.ups.u_comet) f*=0.7;
+    f*=Math.pow(0.85,refrLvl("r_lure"));
+    return f;
+  }
+  function expBoost(){
+    let b=1;
+    if(S.ups.u_exp) b*=1.25;
+    b*=Math.pow(1.5,refrLvl("r_hull"));
+    return b;
+  }
 
   // ---------- rendering ----------
   const $=id=>document.getElementById(id);
-  let genCards={}, upCards={}, expCards={}, conCards={};
+  let genCards={}, upCards={}, expCards={}, conCards={}, refrCards={};
+  let lastBuffHtml=null;
 
   function buildGenList(){
     const el=$("gen-list"); el.innerHTML="";
@@ -466,23 +638,64 @@
       conCards[cn.id]={el:c};
     });
   }
+  function buildRefrList(){
+    const el=$("refr-list"); el.innerHTML="";
+    REFRACTORY.forEach(r=>{
+      const c=document.createElement("div");
+      c.className="card buyable refr-card";
+      c.innerHTML=`<div class="ico">${r.ico}</div>
+        <div class="body">
+          <div class="name">${r.name} <span class="lvl" data-lvl></span></div>
+          <div class="desc" data-desc></div>
+        </div>
+        <div class="cost"><div class="price" data-price></div></div>`;
+      c.onclick=()=>buyRefr(r);
+      el.appendChild(c);
+      refrCards[r.id]={el:c, lvl:c.querySelector("[data-lvl]"), desc:c.querySelector("[data-desc]"),
+        price:c.querySelector("[data-price]")};
+    });
+  }
+
+  function tabEl(name){ return document.querySelector(`[data-tab="${name}"]`); }
+  function unlockTab(name, msg){
+    const t=tabEl(name);
+    if(t.classList.contains("hidden")){
+      t.classList.remove("hidden");
+      if(!S.seen[name]){ S.seen[name]=1; toast(msg); burst(t,10); }
+    }
+  }
 
   function render(){
     $("lumen").textContent=fmt(S.lumen);
     $("rate").textContent=fmt(perSec());
     $("perclick").textContent=fmt(perClick());
 
-    // buffs
+    // module unlock moments
+    if(S.totalEver>=5000) unlockTab("exp","🚢 New module: Expeditions — send light into the void");
+    if(S.ascensions>0||S.prisms>0) unlockTab("refr","⚒️ New module: the Prism Refractory is open");
+
+    // buffs + nova
     const bEl=$("buffs"); let bh="";
     if(buffActive("surge")) bh+=`<span class="buff">🌞 Surge ×7 · ${fmtTime((S.buffs.surge-Date.now())/1000)}</span>`;
+    if(buffActive("nova")) bh+=`<span class="buff novab">💥 Nova ×3 · ${fmtTime((S.buffs.nova-Date.now())/1000)}</span>`;
     if(buffActive("frenzy")) bh+=`<span class="buff frenzy">⚡ Frenzy ×20 taps · ${fmtTime((S.buffs.frenzy-Date.now())/1000)}</span>`;
-    if(bEl.innerHTML!==bh) bEl.innerHTML=bh;
-    $("orb").classList.toggle("surging", !!buffActive("surge"));
+    if(S.focus>=FOCUS_MAX && !buffActive("nova"))
+      bh+=`<button class="buff novab" data-nova>💥 NOVA READY — release!</button>`;
+    if(lastBuffHtml!==bh){ lastBuffHtml=bh; bEl.innerHTML=bh; }
+    $("orb").classList.toggle("surging", !!buffActive("surge") && !buffActive("nova"));
+    $("orb").classList.toggle("nova", !!buffActive("nova"));
+
+    // focus ring
+    const fr=$("focus-ring");
+    const fp=Math.min(1,S.focus/FOCUS_MAX)*360;
+    fr.style.background=`conic-gradient(var(--gold) ${fp}deg, rgba(255,255,255,.06) ${fp}deg)`;
+    fr.classList.toggle("full", S.focus>=FOCUS_MAX);
 
     GENS.forEach((g,i)=>{
-      const ui=genCards[g.id]; const cost=genCost(g); const un=unlocked(g,i);
+      const ui=genCards[g.id]; const un=unlocked(g,i);
+      const n=buyCount(g), cost=bulkCost(g,n);
       ui.el.classList.toggle("locked",!un);
-      ui.el.classList.toggle("afford", un && S.lumen>=cost);
+      ui.el.classList.toggle("afford", un && S.lumen>=cost && n>0);
       ui.el.classList.toggle("producing", S.gens[g.id]>0);
       if(!un){ ui.owned.textContent=""; ui.ms.textContent=""; ui.price.textContent="???"; ui.price.className="price";
         ui.prod.textContent="locked"; ui.bar.style.width="0%"; return; }
@@ -490,9 +703,9 @@
       const mult=msMult(g.id);
       ui.ms.textContent=mult>1?("✦×"+fmt(mult)):"";
       ui.bar.style.width=((S.gens[g.id]%MILESTONE)/MILESTONE*100)+"%";
-      ui.price.textContent=fmt(cost);
+      ui.price.textContent=(n>1?("×"+n+" · "):"")+fmt(cost);
       ui.price.className="price "+(S.lumen>=cost?"ok":"no");
-      ui.prod.textContent=fmt(g.rate*S.genMult[g.id]*mult*prismMult()*constMult())+" /s each";
+      ui.prod.textContent=fmt(g.rate*S.genMult[g.id]*mult*synMult(g.id)*prismMult()*constMult()*blessMult())+" /s each";
     });
 
     let upAfford=false;
@@ -506,7 +719,7 @@
       ui.price.textContent=fmt(u.cost);
       ui.price.className="price "+(S.lumen>=u.cost?"ok":"no");
     });
-    document.querySelector('[data-tab="up"]').classList.toggle("notify",upAfford);
+    tabEl("up").classList.toggle("notify",upAfford);
 
     // expeditions
     let expReady=false;
@@ -536,36 +749,67 @@
         ui.status.innerHTML=`Returns in <b>${fmtTime(left)}</b> with <b>${fmt(st.reward)}</b> lumen`;
       }
     });
-    document.querySelector('[data-tab="exp"]').classList.toggle("notify",expReady);
+    tabEl("exp").classList.toggle("notify",expReady);
 
     // constellations
     CONSTELLATIONS.forEach(cn=>{
       conCards[cn.id].el.classList.toggle("done", !!S.consts[cn.id]);
     });
 
+    // refractory
+    $("refr-bal").textContent=fmt(S.prisms);
+    let refrAfford=false;
+    REFRACTORY.forEach(r=>{
+      const ui=refrCards[r.id]; const lvl=refrLvl(r.id);
+      const maxed=lvl>=r.max;
+      ui.lvl.textContent=lvl>0?`Lv ${lvl}/${r.max}`:"";
+      ui.desc.textContent=r.desc(maxed?lvl-1:lvl);
+      if(maxed){ ui.price.textContent="MAX"; ui.price.className="price"; ui.el.classList.remove("afford"); return; }
+      const cost=refrCost(r,lvl);
+      ui.price.textContent=cost+" ◆";
+      ui.price.className="price "+(S.prisms>=cost?"ok":"no");
+      ui.el.classList.toggle("afford", S.prisms>=cost);
+      if(S.prisms>=cost) refrAfford=true;
+    });
+    if(!tabEl("refr").classList.contains("hidden"))
+      tabEl("refr").classList.toggle("notify",refrAfford);
+
     // ascend panel
     const gain=ascGain();
     $("asc-gain").textContent=fmt(gain);
     $("asc-have").textContent=fmt(S.prisms);
     $("asc-mult").textContent="×"+prismMult().toFixed(2);
+    const nextGoal=Math.pow(gain+1,2)*1e6;
+    const prevGoal=Math.pow(gain,2)*1e6;
+    const np=Math.min(100,Math.max(0,(S.totalThis-prevGoal)/(nextGoal-prevGoal)*100));
+    $("asc-next-bar").style.width=(S.totalThis>=1e6?np:S.totalThis/1e6*100)+"%";
+    $("asc-next-lbl").textContent = S.totalThis>=1e6
+      ? `Next Prism at ${fmt(nextGoal)} total light (${fmt(S.totalThis)} gathered)`
+      : `First Prism at 1M total light (${fmt(S.totalThis)} gathered)`;
     const canAsc = S.totalThis>=1e6 && gain>0;
     $("asc-btn").disabled=!canAsc;
+    $("asc-tip").innerHTML = canAsc && gain<3
+      ? `A wise keeper lingers — every ×4 total light <b>doubles</b> the yield.`
+      : `Requires <b>1M</b> total lumen gathered this cosmos.`;
 
     updateOrbits();
 
     const mins=Math.floor((Date.now()-S.started)/60000);
     $("stat-line").textContent=
-      `Gathered ${fmt(S.totalEver)} lumen all time · ${S.clicks} taps · ${S.comets} comets caught · `+
-      `${S.expedDone} voyages · ${Object.keys(S.consts).length}/${CONSTELLATIONS.length} constellations · ${S.ascensions} ascensions · ${mins} min in this cosmos`;
+      `Gathered ${fmt(S.totalEver)} lumen all time · ${S.clicks} taps · ${S.novas} novas · ${S.comets} comets `+
+      `(best streak ${S.bestStreak}) · ${S.expedDone} voyages · ${S.wanders} wanderers · `+
+      `${Object.keys(S.consts).length}/${CONSTELLATIONS.length} constellations · ${S.ascensions} ascensions · ${mins} min in this cosmos`;
   }
 
   // ---------- actions ----------
   function buyGen(g,i){
     if(!unlocked(g,i)) return;
-    const cost=genCost(g);
-    if(S.lumen<cost) return;
-    S.lumen-=cost; S.gens[g.id]++;
-    if(S.gens[g.id]%MILESTONE===0){
+    const n=buyCount(g), cost=bulkCost(g,n);
+    if(n<1||S.lumen<cost) return;
+    const before=Math.floor(S.gens[g.id]/MILESTONE);
+    S.lumen-=cost; S.gens[g.id]+=n;
+    const after=Math.floor(S.gens[g.id]/MILESTONE);
+    if(after>before){
       toast(`✦ ${g.name} milestone! Output doubled (now ×${fmt(msMult(g.id))})`);
       burst(genCards[g.id].el, 10);
     }
@@ -578,31 +822,64 @@
     burst(upCards[u.id].el, 8);
     render();
   }
+  function buyRefr(r){
+    const lvl=refrLvl(r.id);
+    if(lvl>=r.max) return;
+    const cost=refrCost(r,lvl);
+    if(S.prisms<cost) return;
+    S.prisms-=cost;
+    S.refractory[r.id]=lvl+1;
+    toast(`⚒️ ${r.name} → level ${lvl+1}`);
+    burst(refrCards[r.id].el, 12);
+    render();
+  }
   function gainLumen(n){ S.lumen+=n; S.totalThis+=n; S.totalEver+=n; }
   function tap(x,y){
     const gain=perClick();
     gainLumen(gain); S.clicks++;
+    if(S.focus<FOCUS_MAX) S.focus++;
     floatText("+"+fmt(gain), x, y);
     spawnMotes(x,y, buffActive("frenzy")?5:2);
+    render();
+  }
+  function fireNova(){
+    if(S.focus<FOCUS_MAX||buffActive("nova")) return;
+    S.focus=0; S.novas++;
+    addBuff("nova",12);
+    const g=perSecRaw()*20+perClick()*10;
+    gainLumen(g);
+    toast("💥 NOVA! +"+fmt(g)+" lumen, production ×3 for 12s");
+    const r=$("orb").getBoundingClientRect();
+    spawnMotes(r.left+r.width/2, r.top+r.height/2, 26);
     render();
   }
   function ascend(){
     const gain=ascGain();
     if(S.totalThis<1e6 || gain<=0) return;
-    if(!confirm(`Ascend and scatter this cosmos into ${fmt(gain)} Prisms?\nGenerators, upgrades and lumen reset — Prisms and Constellations are forever.`)) return;
+    if(!confirm(`Ascend and scatter this cosmos into ${fmt(gain)} Prisms?\nSources, upgrades and lumen reset — Prisms, Constellations and the Refractory are forever.`)) return;
     const keep={prisms:S.prisms+gain, totalEver:S.totalEver, ascensions:S.ascensions+1,
-      consts:S.consts, comets:S.comets, clicks:S.clicks, expedDone:S.expedDone};
+      consts:S.consts, comets:S.comets, clicks:S.clicks, expedDone:S.expedDone,
+      refractory:S.refractory, seen:S.seen, novas:S.novas, wanders:S.wanders,
+      bestStreak:S.bestStreak, buyQty:S.buyQty};
     S=fresh();
     Object.assign(S, keep);
-    toast("A new cosmos kindles. +"+fmt(keep.prisms)+" Prisms held");
+    applyStartBoons();
+    toast("A new cosmos kindles. "+fmt(S.prisms)+" Prisms held ◆");
+    orbitSig="";
     render();
+  }
+  function applyStartBoons(){
+    const cl=refrLvl("r_cache");
+    if(cl>0){ const start=Math.pow(10,2+2*cl); gainLumen(start); }
+    const el=refrLvl("r_ember");
+    if(el>0){ S.gens.candle+=15*el; S.gens.lantern+=8*el; S.gens.beacon+=3*el; }
   }
 
   // ---------- expeditions ----------
   function expCost(x){ return Math.max(50, Math.ceil(perSecRaw()*x.dur*0.5)); }
   function expReward(x){
     const base=Math.max(perSecRaw(), perClick()*2);
-    return Math.ceil(base*x.dur*x.eff*S.expBoost);
+    return Math.ceil(base*x.dur*x.eff*expBoost());
   }
   function expAction(x){
     const st=S.exped[x.id];
@@ -628,7 +905,7 @@
       if(!S.consts[cn.id] && cn.test(S)){
         S.consts[cn.id]=1;
         toast(`${cn.ico} Constellation formed: ${cn.name} (+2% all light)`);
-        const tab=document.querySelector('[data-tab="con"]');
+        const tab=tabEl("con");
         tab.classList.add("notify");
         setTimeout(()=>tab.classList.remove("notify"), 8000);
       }
@@ -639,9 +916,10 @@
   let cometTimer=null;
   function scheduleComet(){
     clearTimeout(cometTimer);
-    const delay=(45+Math.random()*75)*1000*S.cometFreq;
+    const delay=(45+Math.random()*75)*1000*cometFreq();
     cometTimer=setTimeout(spawnComet, delay);
   }
+  function streakBonus(){ return 1+Math.min(S.cometStreak,5)*0.15; }
   function spawnComet(){
     const c=document.createElement("div");
     c.className="comet"; c.innerHTML=`☄️<div class="trail"></div>`;
@@ -654,25 +932,28 @@
     let caught=false;
     function fly(now){
       const p=(now-t0)/dur;
-      if(p>=1 || caught){ if(!caught) c.remove(); return; }
+      if(p>=1 || caught){ if(!caught){ c.remove(); if(S.cometStreak>0){S.cometStreak=0; toast("☄️ …the comet slips away. Streak lost.");} } return; }
       c.style.left=(x0+(x1-x0)*p)+"px";
       c.style.top=(y0+(y1-y0)*p + Math.sin(p*9)*14)+"px";
       requestAnimationFrame(fly);
     }
     requestAnimationFrame(fly);
     c.onclick=e=>{
-      caught=true; S.comets++;
+      caught=true; S.comets++; S.cometStreak++;
+      S.bestStreak=Math.max(S.bestStreak,S.cometStreak);
+      const sb=streakBonus();
+      const stx=S.cometStreak>1?` (streak ×${S.cometStreak}!)`:"";
       const roll=Math.random();
       if(roll<0.45){
-        S.buffs.surge=Date.now()+30000;
-        toast("☄️ Solar Surge! All production ×7 for 30s");
+        addBuff("surge",30*sb);
+        toast(`☄️ Solar Surge! ×7 production for ${Math.round(30*sb)}s${stx}`);
       }else if(roll<0.7){
-        S.buffs.frenzy=Date.now()+20000;
-        toast("☄️ Tap Frenzy! Taps ×20 for 20s");
+        addBuff("frenzy",20*sb);
+        toast(`☄️ Tap Frenzy! ×20 taps for ${Math.round(20*sb)}s${stx}`);
       }else{
-        const win=Math.max(perSecRaw()*90, perClick()*25);
+        const win=Math.max(perSecRaw()*90, perClick()*25)*sb;
         gainLumen(win);
-        toast("☄️ Stardust Windfall! +"+fmt(win)+" lumen");
+        toast(`☄️ Stardust Windfall! +${fmt(win)} lumen${stx}`);
         floatText("+"+fmt(win), e.clientX, e.clientY);
       }
       spawnMotes(e.clientX, e.clientY, 16);
@@ -683,13 +964,45 @@
     scheduleComet();
   }
 
+  // ---------- wanderer choice events ----------
+  let wanderTimer=null, wanderTimeout=null;
+  function scheduleWanderer(){
+    clearTimeout(wanderTimer);
+    wanderTimer=setTimeout(spawnWanderer,(180+Math.random()*180)*1000);
+  }
+  function spawnWanderer(){
+    if(perSecRaw()<=0){ scheduleWanderer(); return; } // too early to matter
+    const w=WANDERERS[Math.floor(Math.random()*WANDERERS.length)];
+    const el=$("wander");
+    el.innerHTML=`<div class="wt">${w.ico} ${w.t}</div>
+      <div class="wd">${w.d}</div>
+      <div class="wo">
+        <button data-opt="a">${w.a.label}</button>
+        <button data-opt="b">${w.b.label}</button>
+      </div>
+      <div class="wtimer"><i></i></div>`;
+    el.classList.add("show");
+    const bar=el.querySelector(".wtimer i");
+    bar.style.transition="width 35s linear"; requestAnimationFrame(()=>bar.style.width="0%");
+    function resolve(opt){
+      const msg=w[opt].eff();
+      if(msg===null){ toast("You cannot offer what you do not have."); return; }
+      S.wanders++;
+      el.classList.remove("show");
+      clearTimeout(wanderTimeout);
+      toast(`${w.ico} ${msg}`);
+      scheduleWanderer();
+      render();
+    }
+    el.querySelector('[data-opt="a"]').onclick=()=>resolve("a");
+    el.querySelector('[data-opt="b"]').onclick=()=>resolve("b");
+    clearTimeout(wanderTimeout);
+    wanderTimeout=setTimeout(()=>{ el.classList.remove("show"); scheduleWanderer(); }, 35000);
+  }
+
   // ---------- orbit system ----------
-  // Every purchased upgrade becomes a small golden rock on the innermost ring.
-  // Every unlocked source gets its own ring; each one you own adds a rock (capped visually),
-  // like debris caught in a Saturn-style ring.
   const BODY_CAP=18;
   let orbitBodies=[], orbitSig="", knownRings=0;
-  // deterministic pseudo-random so a given rock's size/shape/tilt stays stable across renders
   function seeded(n){ const x=Math.sin(n*127.1)*43758.5453; return x-Math.floor(x); }
   function updateOrbits(){
     const orbits=$("orbits");
@@ -732,7 +1045,6 @@
       addRing(Math.min(S.gens[g.id],BODY_CAP), "", 100+gi*17);
     });
     knownRings=Math.max(knownRings,k);
-    // make room for the outermost ring
     const outer=94+step*(k-1);
     const pad=Math.max(14, outer-75+16);
     $("orb-wrap").style.marginTop=$("orb-wrap").style.marginBottom=pad+"px";
@@ -768,7 +1080,6 @@
     const r=el.getBoundingClientRect();
     spawnMotes(r.left+r.width/2, r.top+r.height/2, n);
   }
-  // ambient motes drifting off the orb
   setInterval(()=>{
     if(document.hidden) return;
     const r=$("orb").getBoundingClientRect();
@@ -808,6 +1119,10 @@
       if(typeof S.genMult[g.id]!=="number"||!isFinite(S.genMult[g.id])) S.genMult[g.id]=1;
     });
     S.buffs=S.buffs||{}; S.exped=S.exped||{}; S.consts=S.consts||{}; S.ups=S.ups||{};
+    S.refractory=S.refractory||{}; S.seen=S.seen||{};
+    ["focus","novas","blessing","blessTap","cometStreak","bestStreak","wanders","comets","expedDone"]
+      .forEach(k=>{ if(typeof S[k]!=="number"||!isFinite(S[k])) S[k]=0; });
+    if(S.buyQty!==10&&S.buyQty!==25&&S.buyQty!=="max") S.buyQty=1;
   }
   function load(){
     const raw=localStorage.getItem(KEY);
@@ -821,16 +1136,16 @@
   }
   function offlineProgress(){
     if(!S.lastSave) return;
-    const dt=Math.min((Date.now()-S.lastSave)/1000, 60*60*24); // cap 24h
+    const dt=Math.min((Date.now()-S.lastSave)/1000, 60*60*24);
     if(dt<5) return;
-    const gain=perSecRaw()*dt*0.5; // offline at 50% efficiency
+    const gain=perSecRaw()*dt*offlineEff();
     if(gain<=0) return;
     gainLumen(gain);
     const h=Math.floor(dt/3600), m=Math.floor((dt%3600)/60);
-    setTimeout(()=>toast(`Welcome back — the cosmos gathered ${fmt(gain)} lumen over ${h?h+"h ":""}${m}m`),400);
+    setTimeout(()=>toast(`Welcome back — the cosmos gathered ${fmt(gain)} lumen over ${h?h+"h ":""}${m}m (${Math.round(offlineEff()*100)}% efficiency)`),400);
   }
 
-  // ---------- starfield with shooting stars ----------
+  // ---------- starfield ----------
   function starfield(){
     const cv=$("stars"), ctx=cv.getContext("2d");
     let stars=[], shots=[];
@@ -849,7 +1164,6 @@
         ctx.beginPath(); ctx.arc(s.x,s.y,s.r,0,7);
         ctx.fillStyle="rgba(200,220,255,"+a+")"; ctx.fill();
       }
-      // shooting stars
       if(Math.random()<0.003 && shots.length<2){
         shots.push({x:Math.random()*cv.width*0.8, y:Math.random()*cv.height*0.3,
           vx:4+Math.random()*5, vy:2+Math.random()*2, life:1});
@@ -884,11 +1198,21 @@
     const r=e.currentTarget.getBoundingClientRect();
     tap(e.clientX||r.left+r.width/2, e.clientY||r.top+r.height/2);
   });
+  $("buffs").addEventListener("click",e=>{
+    if(e.target.closest("[data-nova]")) fireNova();
+  });
+  $("qty-row").addEventListener("click",e=>{
+    const q=e.target.closest(".qty"); if(!q) return;
+    document.querySelectorAll(".qty").forEach(x=>x.classList.remove("active"));
+    q.classList.add("active");
+    S.buyQty = q.dataset.q==="max" ? "max" : parseInt(q.dataset.q,10);
+    render();
+  });
   $("asc-btn").onclick=ascend;
   $("save-btn").onclick=()=>save(false);
   $("reset-btn").onclick=()=>{
-    if(confirm("Erase EVERYTHING, including Prisms, and start over?")){
-      localStorage.removeItem(KEY); S=fresh(); toast("Reset complete"); render();
+    if(confirm("Erase EVERYTHING, including Prisms and the Refractory, and start over?")){
+      localStorage.removeItem(KEY); S=fresh(); orbitSig=""; toast("Reset complete"); render();
     }
   };
   $("export-btn").onclick=()=>{
@@ -903,7 +1227,7 @@
       const data=JSON.parse(decodeURIComponent(escape(atob(code.trim()))));
       S=Object.assign(fresh(),data);
       sanitize();
-      save(true); toast("Save imported"); render();
+      save(true); orbitSig=""; toast("Save imported"); render();
     }catch(e){ toast("Invalid save code"); }
   };
   addEventListener("keydown",e=>{ if(e.code==="Space"){e.preventDefault();
@@ -911,13 +1235,19 @@
   addEventListener("beforeunload",()=>save(true));
 
   // ---------- boot ----------
-  buildGenList(); buildUpList(); buildExpList(); buildConList(); starfield();
+  buildGenList(); buildUpList(); buildExpList(); buildConList(); buildRefrList(); starfield();
   if(load()) offlineProgress();
-  if(S.ups.u_comet) S.cometFreq=0.7;
-  if(S.ups.u_exp) S.expBoost=1.25;
+  // restore buy-qty pill
+  document.querySelectorAll(".qty").forEach(x=>{
+    x.classList.toggle("active", (x.dataset.q==="max"?"max":parseInt(x.dataset.q,10))===S.buyQty);
+  });
   render();
   scheduleComet();
+  scheduleWanderer();
   setInterval(checkConsts, 2000);
+
+  // debug/testing hooks (harmless in production)
+  window._lumen={spawnComet, spawnWanderer, fireNova, state:()=>S};
 
   // main loop
   let last=performance.now();
@@ -930,7 +1260,7 @@
     requestAnimationFrame(loop);
   }
   requestAnimationFrame(loop);
-  setInterval(()=>save(true), 15000); // autosave
+  setInterval(()=>save(true), 15000);
 })();
 </script>
 </body>
